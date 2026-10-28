@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <defs>
+    <linearGradient id="background" x2="1" y2="1"><stop stop-color="#eff6ff"/><stop offset="1" stop-color="#ecfdf5"/></linearGradient>
+    <linearGradient id="blue" x2="0" y2="1"><stop stop-color="#2563eb"/><stop offset="1" stop-color="#60a5fa"/></linearGradient>
+    <linearGradient id="teal" x2="0" y2="1"><stop stop-color="#059669"/><stop offset="1" stop-color="#34d399"/></linearGradient>
+    <pattern id="grid" width="48" height="48" patternUnits="userSpaceOnUse"><path d="M48 0H0V48" fill="none" stroke="#cbd5e1" stroke-opacity=".4"/></pattern>
+  </defs>
+  <rect width="1200" height="630" fill="url(#background)"/>
+  <rect width="1200" height="630" fill="url(#grid)"/>
+  <rect x="40" y="40" width="1120" height="550" rx="32" fill="#fff" stroke="#e2e8f0" stroke-width="2"/>
+  <rect x="80" y="82" width="48" height="48" rx="14" fill="#2563eb"/>
+  <g stroke="#fff" stroke-width="2.5" fill="none"><path d="M104 95v12m-13 12 13-12 13 12m-26 0h26"/><circle cx="104" cy="94" r="4"/><circle cx="90" cy="120" r="4"/><circle cx="118" cy="120" r="4"/></g>
+  <g font-family="Arial, Helvetica, sans-serif" fill="#0f172a">
+    <text x="145" y="116" font-size="30" font-weight="700">DSA Visualizer</text>
+    <text x="80" y="236" font-size="54" font-weight="800">Data structures.</text>
+    <text x="80" y="304" font-size="54" font-weight="800">Algorithms.</text>
+    <text x="80" y="372" font-size="54" font-weight="800" fill="#2563eb">Made visual.</text>
+    <text x="80" y="439" font-size="23" fill="#475569">Interactive simulations. Step-by-step learning.</text>
+    <text x="80" y="524" font-size="19" fill="#475569">SORTING · SEARCHING · LINKED LISTS · TREES · GRAPHS</text>
+  </g>
+  <g fill="url(#blue)"><rect x="735" y="325" width="50" height="105" rx="9"/><rect x="799" y="265" width="50" height="165" rx="9"/><rect x="863" y="205" width="50" height="225" rx="9"/></g>
+  <g fill="url(#teal)"><rect x="927" y="145" width="50" height="285" rx="9"/><rect x="991" y="100" width="50" height="330" rx="9"/></g>
+  <path d="M720 431h340" stroke="#e2e8f0" stroke-width="2"/>
+</svg>

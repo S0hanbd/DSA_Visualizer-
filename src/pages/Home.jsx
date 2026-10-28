@@ -16,8 +16,9 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import AlgorithmCard from "../components/AlgorithmCard.jsx";
+import TopicDirectory from "../components/TopicDirectory.jsx";
 import SearchBar from "../components/SearchBar.jsx";
-import { algorithms } from "../data/algorithms.js";
+import { algorithms, categories } from "../data/algorithms.js";
 import { buildBubbleSortSteps } from "../logic/bubbleSortSimulation.js";
 
 const categoryOptions = [
@@ -86,9 +87,10 @@ export default function Home() {
 
   const reduce = useReducedMotion();
   const [loopId, setLoopId] = useState(0);
-  const [previewArray, setPreviewArray] = useState(() =>
-    generateRandomPreview(),
-  );
+  // Stable first frame keeps build-time HTML and client hydration identical.
+  const [previewArray, setPreviewArray] = useState([
+    42, 18, 73, 29, 64, 21, 90,
+  ]);
   const previewSteps = useMemo(
     () => buildBubbleSortSteps(previewArray),
     [previewArray],
@@ -117,7 +119,7 @@ export default function Home() {
     reduce
       ? {}
       : {
-          initial: { opacity: 0, y: 24 },
+          initial: false,
           animate: { opacity: 1, y: 0 },
           transition: { duration: 0.7, delay, ease: [0.22, 1, 0.36, 1] },
         };
@@ -134,7 +136,7 @@ export default function Home() {
           <div>
             <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 dark:bg-slate-800/80 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-slate-500 dark:text-slate-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />{" "}
-              Live simulations
+              Interactive DSA visualizer
             </span>
             <h1 className="mt-6 font-display text-[clamp(2.25rem,5.5vw,4.5rem)] font-black leading-[0.95] tracking-tight text-slate-900 dark:text-white">
               SIMULATE
@@ -150,8 +152,9 @@ export default function Home() {
             <div className="flex items-center gap-4">
               <RotatingBadge />
               <p className="max-w-md text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                Interactive frontend lab for learning data structures &
-                algorithms through beautiful step-by-step state animations.
+                Learn data structures and algorithms through interactive
+                visualizations. Customize inputs, follow each step, and connect
+                sorting, searching, and linked-list animations to C++ code.
               </p>
             </div>
           </div>
@@ -180,13 +183,17 @@ export default function Home() {
               const isSwapping = currentPreviewStep.swapping?.includes(index);
               const isSorted = currentPreviewStep.sorted?.includes(index);
 
-              let colorClass = "bg-indigo-500";
+              let colorClass =
+                "bg-gradient-to-t from-indigo-600 to-indigo-400 dark:from-indigo-400 dark:to-indigo-200";
               if (isSwapping) {
-                colorClass = "bg-rose-500";
+                colorClass =
+                  "bg-gradient-to-t from-rose-600 to-rose-400 dark:from-rose-400 dark:to-rose-200";
               } else if (isComparing) {
-                colorClass = "bg-amber-400";
+                colorClass =
+                  "bg-gradient-to-t from-amber-500 to-amber-300 dark:from-amber-300 dark:to-amber-100";
               } else if (isSorted) {
-                colorClass = "bg-emerald-500";
+                colorClass =
+                  "bg-gradient-to-t from-emerald-600 to-emerald-400 dark:from-emerald-400 dark:to-emerald-200";
               }
 
               return (
@@ -219,9 +226,9 @@ export default function Home() {
               <Sparkles className="h-5 w-5 text-emerald-400" />
             </div>
             <p className="mt-3 font-mono text-[10px] uppercase tracking-[0.2em] text-slate-900 font-bold">
-              Algorithm
+              Explore
               <br />
-              award 2026
+              graph algorithms
             </p>
           </div>
           <GraphOrb />
@@ -293,7 +300,7 @@ export default function Home() {
           <WavePattern />
           <div className="relative flex h-full flex-col justify-between z-10">
             <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-slate-400 dark:text-slate-500">
-              /graph-theory
+              /tree-traversal
             </span>
 
             {/* Real Tree running In-Order Traversal */}
@@ -302,9 +309,9 @@ export default function Home() {
             </div>
 
             <p className="font-display text-2xl font-bold leading-tight text-slate-900 dark:text-white">
-              Trace the
+              Follow each
               <br />
-              network flow.
+              tree traversal.
             </p>
           </div>
         </motion.div>
@@ -328,7 +335,8 @@ export default function Home() {
               +
             </p>
             <p className="mt-2 text-xs text-white/60 leading-relaxed">
-              interactive simulations across 11 key computer science topics
+              interactive simulations across {categories.length} data structure
+              and algorithm topics
             </p>
           </div>
         </motion.div>
@@ -376,6 +384,7 @@ export default function Home() {
           </div>
         )}
       </section>
+      <TopicDirectory />
     </div>
   );
 }
@@ -623,7 +632,7 @@ function TreeTraversalSimulation() {
 
 function AnimatedCounter({ target, duration = 2000 }) {
   const reduce = useReducedMotion();
-  const [count, setCount] = useState(0);
+  const [count, setCount] = useState(target);
 
   useEffect(() => {
     if (reduce) {

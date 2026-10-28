@@ -29,6 +29,10 @@ npm start
 
 Open http://127.0.0.1:5173. The development server binds to loopback.
 
+### Homepage SEO
+
+Production builds prerender the homepage and generate search/social metadata, structured data, robots.txt and a sitemap. The public URL defaults to Vercel's stable production domain; set `VITE_SITE_URL` when changing domains. See the [SEO setup and verification guide](docs/homepage-seo.md). Run `npm run test:seo` to check the production HTML without JavaScript as well as client hydration and navigation.
+
 To review the audit-remediation branch before it is merged:
 
 ```sh

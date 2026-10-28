@@ -26,17 +26,25 @@ export default function PlaybackBar({
   disabled = false,
   children,
   status,
+  resetLabel = "Reset",
   variant = "default",
   onReplay,
 }) {
   const atStart = currentStep <= 0;
   const atEnd = totalSteps > 0 && currentStep >= totalSteps - 1;
+  const presetSpeeds =
+    variant === "linked"
+      ? [3200, 1600, 800, 400]
+      : variant === "learning"
+        ? [1200, 600, 300, 150]
+        : null;
+  const baseSpeed = variant === "linked" ? 1600 : 600;
   const buttonClass =
     "inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-px hover:bg-white hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700";
 
   return (
     <section
-      className={`neo-panel flex flex-col gap-4 p-4 sm:p-5 ${variant === "learning" ? "learning-playback" : ""}`}
+      className={`neo-panel flex flex-col gap-4 p-4 sm:p-5 ${variant === "learning" ? "learning-playback" : variant === "linked" ? "list-playback" : ""}`}
       aria-label="Playback controls"
     >
       <div className="flex flex-wrap items-center gap-2">
@@ -78,10 +86,12 @@ export default function PlaybackBar({
           className={buttonClass}
           onClick={onReset}
           disabled={disabled}
-          aria-label="Reset playback"
+          aria-label={
+            variant === "linked" ? "Restart playback" : "Reset playback"
+          }
         >
           <RotateCcw size={17} aria-hidden="true" />
-          Reset
+          {resetLabel}
         </button>
         {onRandom && (
           <button
@@ -103,35 +113,35 @@ export default function PlaybackBar({
           <input
             aria-label="Playback speed"
             type="range"
-            min={variant === "learning" ? 0 : MIN_DELAY}
-            max={variant === "learning" ? 3 : MAX_DELAY}
-            step={variant === "learning" ? 1 : 20}
+            min={presetSpeeds ? 0 : MIN_DELAY}
+            max={presetSpeeds ? 3 : MAX_DELAY}
+            step={presetSpeeds ? 1 : 20}
             value={
-              variant === "learning"
-                ? [1200, 600, 300, 150].indexOf(speed)
+              presetSpeeds
+                ? presetSpeeds.indexOf(speed)
                 : Math.max(MIN_DELAY, Math.min(MAX_DELAY, speed))
             }
             aria-valuetext={
-              variant === "learning"
-                ? `${600 / speed} times speed`
+              presetSpeeds
+                ? `${baseSpeed / speed} times speed`
                 : `${speed} milliseconds per step`
             }
             onChange={(event) =>
               setSpeed(
-                variant === "learning"
-                  ? [1200, 600, 300, 150][Number(event.target.value)]
+                presetSpeeds
+                  ? presetSpeeds[Number(event.target.value)]
                   : Number(event.target.value),
               )
             }
             className="min-w-20 flex-1 accent-blue-600 dark:accent-cyan-400"
           />
           <span className="min-w-14 text-right tabular-nums">
-            {variant === "learning" ? `${600 / speed}×` : `${speed} ms`}
+            {presetSpeeds ? `${baseSpeed / speed}×` : `${speed} ms`}
           </span>
         </label>
         <p
           className="text-xs font-semibold text-slate-500 dark:text-slate-400 sm:text-right"
-          role={variant === "learning" ? undefined : "status"}
+          role={presetSpeeds ? undefined : "status"}
         >
           {status ? `${status} · ` : ""}Step {totalSteps ? currentStep + 1 : 0}{" "}
           of {totalSteps}

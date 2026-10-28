@@ -12,7 +12,8 @@ import {
 import Navbar from "./components/Navbar.jsx";
 import Footer from "./components/Footer.jsx";
 import ScrollToTop from "./components/ScrollToTop.jsx";
-const Home = lazy(() => import("./pages/Home.jsx"));
+import PageMetadata from "./components/PageMetadata.jsx";
+import Home from "./pages/Home.jsx";
 const AlgorithmPage = lazy(() => import("./pages/AlgorithmPage.jsx"));
 const StructurePage = lazy(() => import("./pages/StructurePage.jsx"));
 const GraphPage = lazy(() => import("./pages/GraphPage.jsx"));
@@ -44,7 +45,9 @@ function AnimatedRoutes() {
   return (
     <motion.main
       key={location.pathname}
-      initial={reduce ? false : { opacity: 0, y: 14 }}
+      initial={
+        reduce || location.pathname === "/" ? false : { opacity: 0, y: 14 }
+      }
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.26, ease: "easeOut" }}
       className="flex-1"
@@ -82,6 +85,7 @@ export default function App() {
     <ThemeProvider>
       <>
         <ScrollToTop />
+        <PageMetadata />
         <div className="min-h-screen global-blueprint-bg text-slate-900 transition-colors duration-500 dark:text-slate-100 flex flex-col">
           <Navbar />
           <AnimatedRoutes />

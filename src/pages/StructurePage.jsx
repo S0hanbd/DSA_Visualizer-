@@ -10,6 +10,7 @@ import QueueVisualization from "../components/QueueVisualization.jsx";
 import CircularQueueVisualization from "../components/CircularQueueVisualization.jsx";
 import QueueUsingStacksVisualization from "../components/QueueUsingStacksVisualization.jsx";
 import LinkedListVisualization from "../components/LinkedListVisualization.jsx";
+import LinkedListWorkspace from "../components/LinkedListWorkspace.jsx";
 import TreeVisualization from "../components/TreeVisualization.jsx";
 import usePlayback from "../hooks/usePlayback.js";
 import { algorithmMap } from "../data/algorithms.js";
@@ -82,6 +83,8 @@ export default function StructurePage({ overrideSlug }) {
     overrideSlug ?? location.pathname.split("/").filter(Boolean).at(-1);
   const algorithm = algorithmMap[slug];
   if (!algorithm) return <Navigate to="/" replace />;
+  if (listTypes[slug])
+    return <LinkedListWorkspace key={slug} algorithm={algorithm} />;
   return <StructureWorkspace key={slug} slug={slug} algorithm={algorithm} />;
 }
 

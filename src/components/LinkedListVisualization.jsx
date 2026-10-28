@@ -1,453 +1,479 @@
-import { motion, AnimatePresence } from "framer-motion";
-import { useId } from "react";
+import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useReducedMotion } from "framer-motion";
+import { listOrder } from "../logic/linkedListTrace.js";
+import {
+  listLayoutMetrics,
+  projectListPosition,
+  referenceGeometry,
+  referencePath as pathFor,
+  pointOnReference as point,
+} from "../logic/linkedListLayout.js";
 
-// ─── Constants ───────────────────────────────────────────────────────────────
-// ─── Colors per step state ───────────────────────────────────────────────────
-function nodeColors(index, step, overrideIsNew = false) {
-  const { comparing = [], swapping = [], sorted = [], markers = {} } = step;
-  const isNew =
-    markers.newNode === index ||
-    overrideIsNew ||
-    markers.nodeLayouts?.[index]?.isNew;
-  const isDeleting = markers.deleting === index || swapping.includes(index);
-  const isFound = sorted.includes(index);
-  const isActive = comparing.includes(index);
+const mix = (a, b, t) => a + (b - a) * t;
 
-  if (isNew)
-    return {
-      ring: "ring-2 ring-emerald-500",
-      bg: "bg-emerald-50 dark:bg-emerald-950/80",
-      glow: "shadow-[0_0_15px_rgba(16,185,129,0.3)]",
-      label: "text-emerald-700 dark:text-emerald-300",
-    };
-  if (isDeleting)
-    return {
-      ring: "ring-2 ring-red-500",
-      bg: "bg-red-50 dark:bg-red-950/70",
-      glow: "shadow-[0_0_15px_rgba(239,68,68,0.3)]",
-      label: "text-red-700 dark:text-red-300",
-    };
-  if (isFound)
-    return {
-      ring: "ring-2 ring-emerald-400",
-      bg: "bg-emerald-50 dark:bg-emerald-900/60",
-      glow: "shadow-[0_0_15px_rgba(52,211,153,0.3)]",
-      label: "text-emerald-600 dark:text-emerald-200",
-    };
-  if (isActive)
-    return {
-      ring: "ring-2 ring-orange-400",
-      bg: "bg-orange-50 dark:bg-orange-950/70",
-      glow: "shadow-[0_0_15px_rgba(251,146,60,0.3)]",
-      label: "text-orange-700 dark:text-orange-200",
-    };
-  return {
-    ring: "ring-1 ring-slate-300 dark:ring-slate-700",
-    bg: "bg-white dark:bg-slate-800/90",
-    glow: "shadow-sm",
-    label: "text-slate-800 dark:text-slate-100",
-  };
-}
-
-// ─── single node box ─────────────────────────────────────────────────────────
-function NodeBox({ value, index, isDoubly, isHead, isTail, step }) {
-  const isLast = step.array.length - 1 === index;
-  const isCircular = step.structure === "circular-list";
-  const { ring, bg, glow, label } = nodeColors(index, step);
-
+function ExternalReference({ label, position, offset, marker }) {
+  const x = position.x + offset;
   return (
-    <div className="flex flex-col items-center gap-1.5">
-      {/* HEAD / TAIL badge */}
-      <div className="flex h-6 items-center gap-1.5">
-        {isHead && (
-          <span className="rounded-md border border-slate-300 bg-slate-200 px-2 py-0.5 text-[10px] font-black text-slate-900">
-            HEAD
-          </span>
-        )}
-        {isTail && isDoubly && !isHead && (
-          <span className="rounded-md border border-slate-300 bg-slate-200 px-2 py-0.5 text-[10px] font-black text-slate-900">
-            TAIL
-          </span>
-        )}
-        {isTail && isCircular && !isHead && (
-          <span className="rounded-md border border-slate-300 bg-slate-200 px-2 py-0.5 text-[10px] font-black text-slate-900">
-            TAIL
-          </span>
-        )}
-      </div>
-
-      {/* Downward arrow to node for head */}
-      {isHead && <div className="h-3 w-px bg-amber-400/70" />}
-
-      {/* Node box */}
-      <div
-        className={`flex items-stretch overflow-hidden rounded-2xl transition-all duration-300 ${ring} ${bg} ${glow}`}
-      >
-        {/* PREV slot (doubly only) */}
-        {isDoubly && (
-          <div className="flex min-w-[2.8rem] flex-col items-center justify-center border-r border-slate-200 dark:border-slate-700 bg-cyan-50 dark:bg-cyan-950/50 px-2 py-2.5">
-            <span className="text-[8px] font-black uppercase tracking-widest text-cyan-600 dark:text-cyan-500">
-              Prev
-            </span>
-            <span className="mt-1 text-xs font-black text-cyan-500 dark:text-cyan-300">
-              {isHead ? "∅" : "●"}
-            </span>
-          </div>
-        )}
-
-        {/* DATA slot */}
-        <div className="flex min-w-[3.6rem] flex-col items-center justify-center px-3 py-2.5">
-          <span className="text-[8px] font-black uppercase tracking-widest text-slate-400">
-            Data
-          </span>
-          <span className={`mt-1 text-2xl font-black ${label}`}>{value}</span>
-        </div>
-
-        {/* NEXT slot */}
-        <div className="flex min-w-[2.8rem] flex-col items-center justify-center border-l border-slate-200 dark:border-slate-700 bg-blue-50 dark:bg-blue-950/50 px-2 py-2.5">
-          <span className="text-[8px] font-black uppercase tracking-widest text-blue-600 dark:text-blue-500">
-            Next
-          </span>
-          <span className="mt-1 text-xs font-black text-blue-400 dark:text-blue-300">
-            {isLast && !isCircular ? "∅" : "●"}
-          </span>
-        </div>
-      </div>
-
-      {/* Index label */}
-      <span className="text-[10px] font-bold text-slate-500">[{index}]</span>
-    </div>
+    <g className="list-external-reference">
+      <text x={x} y={position.y - 23} textAnchor="middle">
+        {label}
+      </text>
+      <path
+        d={`M${x} ${position.y - 17} L${x} ${position.y - 2}`}
+        markerEnd={`url(#${marker})`}
+      />
+    </g>
   );
 }
 
-// ─── arrow between nodes ─────────────────────────────────────────────────────
-function Arrow({ highlighted, isDoubly }) {
+function ListNode({
+  node,
+  position,
+  width,
+  doubly,
+  reachableIndex,
+  step,
+  opacity,
+  originalIndex,
+}) {
+  const isNew = step.newNode === node.id,
+    removing = step.removing === node.id;
+  const found = step.found === node.id,
+    current = step.variables.current === node.id;
+  const changed = (field) =>
+    step.changed?.id === node.id &&
+    step.changed.field === field &&
+    !step.changed.traversal;
+  const dataX = doubly ? 52 : 0,
+    dataWidth = width - (doubly ? 104 : 52);
+  const stateLabel = removing
+    ? "Removing"
+    : found
+      ? "Found"
+      : isNew
+        ? "New node"
+        : "";
   return (
-    <div className="mb-8 flex flex-shrink-0 flex-col items-center justify-center gap-0.5">
-      {isDoubly && (
-        <motion.span
-          animate={{
-            opacity: highlighted ? 1 : 0.3,
-            scale: highlighted ? 1.15 : 1,
-          }}
-          transition={{ duration: 0.2 }}
-          className={`text-base font-black transition-colors ${highlighted ? "text-cyan-500" : "text-slate-400 dark:text-slate-600"}`}
-        >
-          ←
-        </motion.span>
-      )}
-      <motion.span
-        animate={{
-          opacity: highlighted ? 1 : 0.35,
-          scale: highlighted ? 1.15 : 1,
-        }}
-        transition={{ duration: 0.2 }}
-        className={`text-2xl font-black transition-colors ${highlighted ? "text-blue-500" : "text-slate-400 dark:text-slate-600"}`}
-      >
-        →
-      </motion.span>
-    </div>
-  );
-}
-
-// ─── NULL terminal ────────────────────────────────────────────────────────────
-function NullTerminal() {
-  return (
-    <div className="mb-8 flex items-center gap-1.5">
-      <span className="text-lg font-black text-slate-400 dark:text-slate-600">
-        →
-      </span>
-      <span className="rounded-xl border border-slate-200 dark:border-slate-600/50 bg-slate-100 dark:bg-slate-900/60 px-2.5 py-1.5 text-xs font-black text-slate-500 dark:text-slate-400">
-        NULL
-      </span>
-    </div>
-  );
-}
-
-// ─── operation badge colours ──────────────────────────────────────────────────
-const OP_BADGE = {
-  "Insert Head":
-    "border-emerald-400 bg-emerald-100 text-emerald-800 dark:bg-emerald-900/30 dark:text-emerald-200",
-  "Insert Tail":
-    "border-cyan-400 bg-cyan-100 text-cyan-800 dark:bg-cyan-900/30 dark:text-cyan-200",
-  "Insert At":
-    "border-blue-400 bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-200",
-  Traverse:
-    "border-orange-400 bg-orange-100 text-orange-800 dark:bg-orange-900/30 dark:text-orange-200",
-  Search:
-    "border-violet-400 bg-violet-100 text-violet-800 dark:bg-violet-900/30 dark:text-violet-200",
-  "Delete Head":
-    "border-red-400 bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-200",
-  "Delete Tail":
-    "border-rose-400 bg-rose-100 text-rose-800 dark:bg-rose-900/30 dark:text-rose-200",
-  "Delete Value":
-    "border-pink-400 bg-pink-100 text-pink-800 dark:bg-pink-900/30 dark:text-pink-200",
-};
-
-function StagedChain({ values, step, isDoubly }) {
-  const markerId = useId().replace(/:/g, "");
-  const width = isDoubly ? 156 : 108,
-    spacing = width + 70,
-    baseY = 140;
-  const { customEdges = [], hiddenEdges = [], nodeLayouts = {} } = step.markers;
-  const edges = values
-    .slice(0, -1)
-    .map((_, i) => ({ from: i, to: i + 1, status: "standard" }))
-    .filter(
-      (edge) =>
-        !hiddenEdges.some(([from, to]) => from === edge.from && to === edge.to),
-    );
-  const connections = [...edges, ...customEdges];
-  return (
-    <div
-      className="relative"
-      style={{ width: values.length * spacing + 60, height: 300 }}
-      aria-label="Staged pointer updates"
+    <g
+      transform={`translate(${position.x} ${position.y})`}
+      opacity={opacity}
+      data-node-id={node.id}
+      data-node-value={node.value}
+      data-node-index={reachableIndex}
+      data-node-x={position.x}
+      data-node-y={position.y}
+      className={`list-node ${isNew ? "is-new" : ""} ${removing ? "is-removing" : ""} ${found ? "is-found" : ""} ${current ? "is-current" : ""}`}
     >
-      <svg className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <defs>
-          <marker
-            id={markerId}
-            markerWidth="8"
-            markerHeight="8"
-            refX="7"
-            refY="4"
-            orient="auto"
-          >
-            <path d="M0 0L8 4L0 8Z" fill="currentColor" />
-          </marker>
-        </defs>
-        {connections.map((edge, i) => {
-          const fromX = edge.from * spacing + width,
-            toX = edge.to * spacing,
-            fromY = baseY + (nodeLayouts[edge.from]?.yOffset ?? 0) + 55,
-            toY = baseY + (nodeLayouts[edge.to]?.yOffset ?? 0) + 55;
-          return (
-            <g key={i}>
-              <path
-                d={`M${fromX} ${fromY} C${fromX + 45} ${fromY}, ${toX - 45} ${toY}, ${toX} ${toY}`}
-                markerEnd={`url(#${markerId})`}
-                fill="none"
-                stroke={
-                  edge.status === "broken"
-                    ? "#ef4444"
-                    : edge.status === "curved"
-                      ? "#2563eb"
-                      : "#64748b"
-                }
-                strokeWidth="2"
-                strokeDasharray={edge.status === "broken" ? "5 4" : undefined}
-              />
-              {isDoubly && edge.status !== "broken" && (
-                <path
-                  d={`M${toX} ${toY + 12}L${fromX} ${fromY + 12}`}
-                  markerEnd={`url(#${markerId})`}
-                  stroke="#0891b2"
-                  fill="none"
-                />
-              )}
-            </g>
-          );
-        })}
-      </svg>
-      {values.map((value, index) => (
-        <motion.div
-          key={index}
-          className="absolute"
-          animate={{
-            x: index * spacing,
-            y: baseY + (nodeLayouts[index]?.yOffset ?? 0),
-          }}
-          transition={{ type: "spring", stiffness: 220, damping: 24 }}
-        >
-          <NodeBox
-            value={value}
-            index={index}
-            isDoubly={isDoubly}
-            isHead={index === 0}
-            isTail={index === values.length - 1}
-            step={step}
+      <rect className="list-node-surface" width={width} height="76" rx="11" />
+      {doubly && (
+        <>
+          <rect
+            className={`list-field prev ${changed("prev") ? "changed" : ""}`}
+            x="1"
+            y="1"
+            width="50"
+            height="74"
+            rx="10"
           />
-        </motion.div>
-      ))}
-    </div>
+          <line className="list-compartment" x1="52" y1="0" x2="52" y2="76" />
+          <text
+            className="list-field-label prev"
+            x="25"
+            y="23"
+            textAnchor="middle"
+          >
+            PREV
+          </text>
+          <circle className="list-port prev" cx="24" cy="49" r="4" />
+        </>
+      )}
+      <text
+        className="list-field-label"
+        x={dataX + dataWidth / 2}
+        y="23"
+        textAnchor="middle"
+      >
+        DATA
+      </text>
+      <text
+        className="list-node-value"
+        x={dataX + dataWidth / 2}
+        y="55"
+        textAnchor="middle"
+      >
+        {node.value}
+      </text>
+      <rect
+        className={`list-field next ${changed("next") ? "changed" : ""}`}
+        x={width - 51}
+        y="1"
+        width="50"
+        height="74"
+        rx="10"
+      />
+      <line
+        className="list-compartment"
+        x1={width - 52}
+        y1="0"
+        x2={width - 52}
+        y2="76"
+      />
+      <text
+        className="list-field-label next"
+        x={width - 26}
+        y="23"
+        textAnchor="middle"
+      >
+        NEXT
+      </text>
+      <circle className="list-port next" cx={width - 24} cy="49" r="4" />
+      {stateLabel && (
+        <text
+          className="list-node-state"
+          x={width / 2}
+          y="-10"
+          textAnchor="middle"
+        >
+          {stateLabel}
+        </text>
+      )}
+      <text className="list-index" x={width / 2} y="97" textAnchor="middle">
+        {reachableIndex >= 0
+          ? `[${reachableIndex}]`
+          : isNew
+            ? "Not connected"
+            : `Original index [${originalIndex}]`}
+      </text>
+    </g>
   );
 }
 
-// ─── main component ───────────────────────────────────────────────────────────
-export default function LinkedListVisualization({ step, algorithm }) {
-  const values = step.array ?? [];
-  const { markers = {} } = step;
-  const slug = algorithm?.slug ?? "";
-  const isDoubly = slug === "doubly-linked-list";
-  const isCircular = slug === "circular-linked-list";
-  const op = markers.operation ?? step.status ?? "Ready";
-  const opBadge =
-    OP_BADGE[op] ??
-    "border-slate-300 bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200";
-
-  const listTitle = isDoubly ? "Doubly" : isCircular ? "Circular" : "Singly";
-  const staged = Boolean(
-    markers.customEdges?.length ||
-    markers.hiddenEdges?.length ||
-    Object.keys(markers.nodeLayouts ?? {}).length,
+/** Nodes, ports, variables and edges share coordinates interpolated by ONE playback clock. */
+export default function LinkedListVisualization({
+  step,
+  previousStep = step,
+  progress = 1,
+}) {
+  const id = useId().replace(/:/g, ""),
+    reduce = useReducedMotion();
+  const graph = step.graph,
+    before = previousStep.graph,
+    doubly = graph.variant === "doubly";
+  const width = doubly ? 184 : 136;
+  const viewport = useRef(null);
+  const [availableWidth, setAvailableWidth] = useState(640);
+  useLayoutEffect(() => {
+    const element = viewport.current;
+    const measure = () => setAvailableWidth(Math.floor(element.clientWidth));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+  const metrics = listLayoutMetrics(availableWidth, width);
+  const raw = reduce ? 1 : progress,
+    t = raw * raw * (3 - 2 * raw);
+  const order = listOrder(graph),
+    previousOrder = listOrder(before);
+  const allIds = [
+    ...new Set([...Object.keys(before.nodes), ...Object.keys(graph.nodes)]),
+  ];
+  const positions = {};
+  const layoutPosition = (layout) => projectListPosition(layout, metrics);
+  allIds.forEach((nodeId) => {
+    const target = step.layout[nodeId] ??
+      previousStep.layout[nodeId] ?? { slot: 0, lane: 0 };
+    const old = previousStep.layout[nodeId] ?? target;
+    const a = layoutPosition(old),
+      b = layoutPosition(target);
+    positions[nodeId] = {
+      x: mix(a.x, b.x, t),
+      y:
+        mix(a.y, b.y, t) +
+        (!before.nodes[nodeId]
+          ? (1 - t) * -12
+          : !graph.nodes[nodeId]
+            ? t * 12
+            : 0),
+    };
+  });
+  const canvasWidth = metrics.canvasWidth;
+  const lowestNode = Math.max(
+    144,
+    ...Object.values(positions).map((position) => position.y),
   );
-
+  const canvasHeight = Math.max(350, lowestNode + 216);
+  const isReturn = (source, target, field) => {
+    if (field !== "next" || graph.variant !== "circular" || !target)
+      return false;
+    const fromLayout = step.layout[source] ?? previousStep.layout[source];
+    const toLayout = step.layout[target] ?? previousStep.layout[target];
+    return (
+      source === target ||
+      (source === graph.tail && target === graph.head) ||
+      (fromLayout && toLayout && toLayout.slot < fromLayout.slot)
+    );
+  };
+  const routeReference = (source, target, field) =>
+    referenceGeometry(positions[source], positions[target], field, width, {
+      canvasWidth,
+      returnEdge: isReturn(source, target, field),
+      returnY: lowestNode + 172,
+    });
+  const lastNext = graph.nodes[order.at(-1)]?.next;
+  const terminal = !lastNext
+    ? "NULL"
+    : lastNext === graph.head
+      ? "HEAD"
+      : `${graph.nodes[lastNext].value} (cycle)`;
+  const chain = order.length
+    ? `HEAD → ${order.map((nodeId) => graph.nodes[nodeId].value).join(" → ")} → ${terminal}`
+    : "HEAD → NULL";
+  const summary = `${chain}; TAIL → ${graph.nodes[graph.tail]?.value ?? "NULL"}`;
+  const travel =
+    step.changed?.traversal && raw < 1 && positions[step.changed.id]
+      ? point(
+          routeReference(step.changed.id, step.changed.to, step.changed.field),
+          t,
+        )
+      : null;
+  const changed = step.changed;
+  const oldEdge =
+    !changed?.traversal &&
+    raw < 0.95 &&
+    changed?.id !== "external" &&
+    positions[changed?.id] &&
+    ["next", "prev"].includes(changed?.field) &&
+    changed.from !== changed.to
+      ? routeReference(changed.id, changed.from, changed.field)
+      : null;
   return (
-    <section className="neo-panel p-5">
-      {/* Header */}
-      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <p className="muted-label">Linked List Visualization</p>
-          <h2 className="mt-1 text-2xl font-black">{listTitle} Linked List</h2>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <AnimatePresence mode="wait">
-            <motion.span
-              key={op}
-              initial={{ opacity: 0, y: -6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 6 }}
-              transition={{ duration: 0.2 }}
-              className={`rounded-full border px-3 py-1 text-xs font-black ${opBadge}`}
-            >
-              {op}
-            </motion.span>
-          </AnimatePresence>
-          <AnimatePresence mode="wait">
-            <motion.span
-              key={step.status}
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
-              className="rounded-full bg-slate-200 px-3 py-1 text-xs font-black text-slate-600 dark:bg-slate-800 dark:text-slate-300"
-            >
-              {step.status}
-            </motion.span>
-          </AnimatePresence>
-        </div>
-      </div>
-
-      {/* Canvas */}
-      <div className="neo-inset min-h-56 overflow-x-auto p-6">
-        {values.length === 0 ? (
-          <div className="flex h-40 flex-col items-center justify-center gap-3">
-            <div className="flex items-center gap-3">
-              <span className="rounded-xl border border-slate-300 bg-slate-200 px-3 py-1.5 text-xs font-black text-slate-900">
-                HEAD
-              </span>
-              <span className="text-xl font-black text-slate-500">→</span>
-              <span className="rounded-xl border border-slate-600/50 bg-slate-900/60 px-3 py-1.5 text-xs font-black text-slate-400">
-                NULL
-              </span>
-            </div>
-            <p className="text-sm font-semibold text-slate-500">
-              Empty list — waiting for first operation
-            </p>
-          </div>
-        ) : staged ? (
-          <StagedChain values={values} step={step} isDoubly={isDoubly} />
-        ) : (
-          <div className="flex flex-col gap-6">
-            {/* Node chain */}
-            <div className="flex flex-wrap items-center gap-1">
-              <AnimatePresence>
-                {(() => {
-                  const occurrences = {};
-                  return values.map((value, index) => {
-                    occurrences[value] = (occurrences[value] || 0) + 1;
-                    const itemKey = `${value}-${occurrences[value] - 1}`;
-                    const isHead = index === 0;
-                    const isTail = index === values.length - 1;
-                    const arrowHighlight = markers.highlightArrowFrom === index;
-                    const isNew = markers.newNode === index;
-
-                    return (
-                      <motion.div
-                        layout
-                        key={itemKey}
-                        className="flex items-center"
-                        initial={{ scale: 0.5, opacity: 0, y: -28 }}
-                        animate={{ scale: 1, opacity: 1, y: 0 }}
-                        exit={{ scale: 0.4, opacity: 0, x: -40 }}
-                        transition={{
-                          type: "spring",
-                          stiffness: 220,
-                          damping: 22,
-                          delay: isNew ? 0.08 : 0,
-                        }}
-                      >
-                        <NodeBox
-                          value={value}
-                          index={index}
-                          isDoubly={isDoubly}
-                          isHead={isHead}
-                          isTail={isTail}
-                          step={step}
-                        />
-                        {/* Arrow or NULL */}
-                        {!isTail ? (
-                          <Arrow
-                            highlighted={arrowHighlight}
-                            isDoubly={isDoubly}
-                          />
-                        ) : isCircular ? (
-                          /* Circular back arrow */
-                          <div className="mb-8 flex items-center gap-1.5 text-violet-700 dark:text-violet-300">
-                            <span className="text-xl font-black">→</span>
-                            <span className="rounded-xl border border-slate-300 bg-slate-200 px-2 py-1 text-[10px] font-black text-slate-900">
-                              → HEAD
-                            </span>
-                          </div>
-                        ) : (
-                          <NullTerminal />
-                        )}
-                      </motion.div>
-                    );
-                  });
-                })()}
-              </AnimatePresence>
-            </div>
-
-            {/* Circular loop indicator */}
-            {isCircular && values.length > 1 && (
-              <div className="flex items-center gap-3">
-                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-violet-500/50 to-transparent" />
-                <span className="text-xs font-black text-violet-700 dark:text-violet-300">
-                  ↩ Circular link: {values[values.length - 1]} → {values[0]}{" "}
-                  (HEAD)
-                </span>
-                <div className="h-px flex-1 bg-gradient-to-r from-transparent via-violet-500/50 to-transparent" />
-              </div>
+    <section className="list-visualization" aria-label="Linked list diagram">
+      <p className="sr-only" data-testid="list-summary">
+        {summary}. {doubly ? "PREV references provide backward traversal." : ""}{" "}
+        {step.newNode && !order.includes(step.newNode)
+          ? `Detached new node: ${graph.nodes[step.newNode]?.value}.`
+          : ""}
+      </p>
+      <div
+        className="list-diagram-scroll"
+        ref={viewport}
+        role="group"
+        tabIndex={0}
+        aria-label="Node canvas. The chain continues on the next row when needed."
+      >
+        <svg
+          className="list-diagram"
+          width={canvasWidth}
+          height={canvasHeight}
+          viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
+          data-columns={metrics.columns}
+          aria-hidden="true"
+          data-progress={raw.toFixed(3)}
+        >
+          <defs>
+            {["next", "prev", "external", "old"].map((kind) => (
+              <marker
+                key={kind}
+                id={`${id}-${kind}`}
+                markerWidth="8"
+                markerHeight="8"
+                refX="7"
+                refY="4"
+                orient="auto-start-reverse"
+                viewBox="0 0 8 8"
+              >
+                <path
+                  d="M0 0 L8 4 L0 8 Z"
+                  className={`list-arrowhead ${kind}`}
+                />
+              </marker>
+            ))}
+          </defs>
+          {!allIds.length && (
+            <g className="list-empty">
+              <text x={metrics.gutter} y="207" className="list-empty-hint">
+                <tspan x={metrics.gutter}>An empty list is ready</tspan>
+                <tspan x={metrics.gutter} dy="23">
+                  for its first insertion.
+                </tspan>
+              </text>
+            </g>
+          )}
+          {allIds.map((nodeId) => {
+            const node = graph.nodes[nodeId] ?? before.nodes[nodeId];
+            const opacity = !graph.nodes[nodeId]
+              ? 1 - t
+              : !before.nodes[nodeId]
+                ? t
+                : 1;
+            return (
+              <ListNode
+                key={nodeId}
+                node={node}
+                position={positions[nodeId]}
+                width={width}
+                doubly={doubly}
+                reachableIndex={order.indexOf(nodeId)}
+                originalIndex={
+                  step.originalIndexes?.[nodeId] ??
+                  previousOrder.indexOf(nodeId)
+                }
+                step={step}
+                opacity={opacity}
+              />
+            );
+          })}
+          {Object.values(graph.nodes).flatMap((node) =>
+            (doubly ? ["next", "prev"] : ["next"]).map((field) => {
+              const target = node[field],
+                points = routeReference(node.id, target, field);
+              const returnEdge = isReturn(node.id, target, field);
+              const active =
+                changed?.id === node.id && changed?.field === field;
+              return (
+                <g
+                  key={`${node.id}-${field}`}
+                  className={`list-edge ${field} ${active ? "active" : ""} ${order.includes(node.id) ? "" : "detached"}`}
+                  data-edge-source={node.id}
+                  data-edge-field={field}
+                  data-edge-target={target ?? "NULL"}
+                >
+                  <path
+                    d={pathFor(points)}
+                    fill="none"
+                    markerEnd={`url(#${id}-${field})`}
+                    data-start-x={points.start.x}
+                    data-start-y={points.start.y}
+                  />
+                  {!target && (
+                    <text
+                      x={points.end.x + (field === "prev" ? -8 : 8)}
+                      y={points.end.y + 4}
+                      textAnchor={field === "prev" ? "end" : "start"}
+                      className="list-null"
+                    >
+                      NULL
+                    </text>
+                  )}
+                  {returnEdge && (
+                    <text
+                      x={points.label.x}
+                      y={points.label.y}
+                      textAnchor="middle"
+                      className="list-return-label"
+                    >
+                      {node.id === graph.tail && target === graph.head
+                        ? "tail.next → head"
+                        : "NEXT return reference"}
+                    </text>
+                  )}
+                </g>
+              );
+            }),
+          )}
+          {oldEdge && (
+            <g className="list-previous-edge" opacity={1 - t}>
+              <path
+                d={pathFor(oldEdge)}
+                fill="none"
+                markerEnd={`url(#${id}-old)`}
+              />
+              <text
+                x={Math.max(
+                  80,
+                  Math.min(canvasWidth - 80, point(oldEdge, 0.5).x),
+                )}
+                y={point(oldEdge, 0.5).y - 9}
+                textAnchor="middle"
+              >
+                Previous reference
+              </text>
+            </g>
+          )}
+          {["head", "tail"].map((name, i) =>
+            graph[name] && positions[graph[name]] ? (
+              <ExternalReference
+                key={name}
+                label={name.toUpperCase()}
+                position={positions[graph[name]]}
+                offset={
+                  graph.head === graph.tail
+                    ? name === "head"
+                      ? 38
+                      : width - 35
+                    : width / 2
+                }
+                marker={`${id}-external`}
+              />
+            ) : (
+              <text
+                key={name}
+                className="list-empty"
+                x={metrics.gutter}
+                y={110 + i * 34}
+              >
+                {name.toUpperCase()} → NULL
+              </text>
+            ),
+          )}
+          {Object.entries(step.variables).map(([name, nodeId]) =>
+            nodeId &&
+            positions[nodeId] &&
+            !(name === "current" && travel) &&
+            name !== "newNode" ? (
+              <g key={name} className={`list-variable ${name}`}>
+                <text
+                  x={positions[nodeId].x + width / 2}
+                  y={positions[nodeId].y + (name === "previous" ? 134 : 116)}
+                  textAnchor="middle"
+                >
+                  {name}
+                </text>
+              </g>
+            ) : null,
+          )}
+          {Object.hasOwn(step.variables, "current") &&
+            !step.variables.current && (
+              <text
+                className="list-variable current"
+                x={metrics.gutter}
+                y={canvasHeight - 14}
+              >
+                current → NULL
+              </text>
             )}
-          </div>
-        )}
+          {travel && (
+            <g className="list-traveller">
+              <circle cx={travel.x} cy={travel.y} r="5" />
+              <text x={travel.x} y={travel.y - 12} textAnchor="middle">
+                {step.variables.previous === step.changed.to &&
+                !Object.hasOwn(step.variables, "current")
+                  ? "previous"
+                  : "current"}
+              </text>
+            </g>
+          )}
+        </svg>
       </div>
-
-      {/* Legend */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs font-bold">
-        <span className="text-slate-400">● Default</span>
-        <span className="text-orange-700 dark:text-orange-300">
-          ● Traversal pointer
+      <div className="list-legend">
+        <span>
+          <i className="next" />
+          NEXT reference
         </span>
-        <span className="text-emerald-700 dark:text-emerald-300">
-          ● New node / Found
-        </span>
-        <span className="text-red-700 dark:text-red-300">● Being deleted</span>
-        <span className="text-slate-900 dark:text-slate-400">HEAD</span>
-        {(isDoubly || isCircular) && (
-          <span className="text-slate-900 dark:text-slate-400">TAIL</span>
-        )}
-        <span className="text-blue-700 dark:text-blue-300">→ next pointer</span>
-        {isDoubly && (
-          <span className="text-cyan-700 dark:text-cyan-300">
-            ← prev pointer
+        {doubly && (
+          <span>
+            <i className="prev" />
+            PREV reference
           </span>
         )}
-        {isCircular && (
-          <span className="text-violet-700 dark:text-violet-300">
-            → HEAD (circular)
-          </span>
+        <span>
+          <i className="current" />
+          Named traversal pointer
+        </span>
+        <span>Indexes show order from HEAD</span>
+        {Object.values(positions).some((position) => position.y > 300) && (
+          <span>Follow NEXT to continue on the next row</span>
         )}
       </div>
     </section>

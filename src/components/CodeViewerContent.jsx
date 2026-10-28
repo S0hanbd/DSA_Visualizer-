@@ -67,6 +67,7 @@ export default function CodeViewer({
   step,
   mode,
   clean = false,
+  wrapLongLines = false,
 }) {
   const { theme } = useTheme();
   const source = algorithm
@@ -110,6 +111,7 @@ export default function CodeViewer({
           style={theme === "dark" ? accessibleDark : accessibleLight}
           showLineNumbers
           wrapLines
+          wrapLongLines={wrapLongLines}
           customStyle={{
             margin: 0,
             borderRadius: 22,
@@ -118,6 +120,8 @@ export default function CodeViewer({
           }}
           lineProps={(lineNumber) => ({
             className: `syntax-line ${lineNumber === activeLine ? "syntax-line-active" : ""}`,
+            // Otherwise the highlighter flexes tokens into narrow columns.
+            ...(wrapLongLines ? { style: { display: "block" } } : {}),
           })}
         >
           {code}

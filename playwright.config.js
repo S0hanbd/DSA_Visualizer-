@@ -1,6 +1,8 @@
 import { defineConfig } from "@playwright/test";
 export default defineConfig({
   testDir: "./e2e",
+  outputDir: "./test-results/browser",
+  testIgnore: "**/seo/**",
   timeout: 30000,
   fullyParallel: false,
   workers: 1,

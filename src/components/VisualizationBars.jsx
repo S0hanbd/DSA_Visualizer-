@@ -261,7 +261,7 @@ export default function VisualizationBars({ step, algorithm }) {
                     opacity: 1,
                   }}
                   transition={{ type: "spring", stiffness: 160, damping: 20 }}
-                  className={`w-full max-w-12 rounded-t-2xl bg-gradient-to-t ${barColor} shadow-lg`}
+                  className={`w-full max-w-12 rounded-t-2xl bg-gradient-to-t ${barColor} shadow-sm dark:brightness-125`}
                 />
                 <span className="text-xs font-black text-slate-600 dark:text-slate-300">
                   {value}

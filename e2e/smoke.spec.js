@@ -25,6 +25,15 @@ test("every catalog page and declared alias renders without a page exception", a
         .getByText("Algorithm guide & complexity", { exact: true })
         .click();
     }
+    if (algorithm.category === "Linked List") {
+      await page
+        .getByRole("button", { name: "How it works", exact: true })
+        .click();
+      await expect(
+        page.getByRole("region", { name: "Selected operation complexity" }),
+      ).toContainText("O(1)");
+      continue;
+    }
     const complexity = page.getByRole("region", {
       name: "Algorithm complexity",
       exact: true,
@@ -348,16 +357,66 @@ test("tree/list/priority bulk operations, step selection and route unmounts pres
   ]) {
     await page.goto(`/algorithm/${slug}`);
     const isList = slug === "doubly-linked-list";
+    if (isList) {
+      await page
+        .getByRole("button", { name: "Edit list", exact: true })
+        .click();
+      await page.getByLabel("List values", { exact: true }).fill("10,20,30");
+      await page
+        .getByRole("button", { name: "Replace list", exact: true })
+        .click();
+      await page.getByLabel(/^Value to insert/).fill("40");
+      await page
+        .getByRole("button", { name: "Start insertion", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "Finish operation", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "Restart playback", exact: true })
+        .click();
+      await expect(
+        page.getByRole("button", { name: "Clear list", exact: true }),
+      ).toBeDisabled();
+      await page
+        .getByRole("button", { name: "Return to latest list", exact: true })
+        .click();
+      await expect(
+        page.getByRole("button", { name: "Clear list", exact: true }),
+      ).toBeEnabled();
+      await page
+        .getByRole("combobox", { name: "Operation", exact: true })
+        .selectOption("Traverse");
+      await page
+        .getByRole("combobox", { name: "Direction", exact: true })
+        .selectOption("Backward");
+      await page
+        .getByRole("button", { name: "Start traversal", exact: true })
+        .click();
+      await page
+        .getByRole("button", { name: "Finish operation", exact: true })
+        .click();
+      await expect(page.locator(".list-quiet-metrics")).toContainText(
+        "30 → 20 → 10 → 40",
+      );
+      await page
+        .getByRole("combobox", { name: "Operation", exact: true })
+        .selectOption("Insert");
+      await page
+        .getByRole("button", { name: "Start insertion", exact: true })
+        .click();
+      await page.locator("header nav").getByRole("link").first().click();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText(
+        "SIMULATE",
+      );
+      continue;
+    }
     await page
-      .getByLabel(
-        isList
-          ? "Replace list (comma or space separated)"
-          : "Bulk insert (comma or space separated)",
-      )
+      .getByLabel("Bulk insert (comma or space separated)")
       .fill("10,20,30");
     await page
       .getByRole("button", {
-        name: isList ? "Set list" : "Insert all",
+        name: "Insert all",
         exact: true,
       })
       .click();
@@ -385,18 +444,10 @@ test("tree/list/priority bulk operations, step selection and route unmounts pres
         .click();
       await expect(page.getByText("Traversal: 20 → 10 → 30")).toBeVisible();
     }
-    if (isList) {
-      await page
-        .getByRole("button", { name: "Traverse backward", exact: true })
-        .click();
-      await page
-        .getByRole("button", { name: "Finish operation", exact: true })
-        .click();
-    }
     await page.getByLabel("Value (integer 0–9999)").fill("40");
     await page
       .getByRole("button", {
-        name: isList ? "Insert at Head" : slug === "avl" ? "Insert" : "Enqueue",
+        name: slug === "avl" ? "Insert" : "Enqueue",
         exact: true,
       })
       .click();

@@ -1,10 +1,4 @@
 ﻿/* Sorting/searching presentation tokens. Existing visualizers keep their own styles. */
-.global-blueprint-bg:has(.array-learning) {
-  background: #f5f8fd;
-}
-.dark .global-blueprint-bg:has(.array-learning) {
-  background: #0b1220;
-}
 .array-learning {
   --learning-surface: #fff;
   --learning-text: #111e37;
@@ -12,7 +6,9 @@
   --learning-line: #e4eaf3;
   --learning-blue: #1760ff;
   --learning-subtle: #edf4ff;
-  max-width: 1280px;
+  --learning-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  --learning-button-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+  max-width: 1400px;
   margin: auto;
   padding: 20px 32px 48px;
   color: var(--learning-text);
@@ -26,6 +22,8 @@
   --learning-line: #34435a;
   --learning-blue: #86b1ff;
   --learning-subtle: #172d4c;
+  --learning-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+  --learning-button-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
 }
 .array-learning button,
 .array-learning summary,
@@ -41,19 +39,20 @@
   outline-offset: 4px;
 }
 .array-learning :is(.neo-panel, .soft-button, .primary-button) {
-  box-shadow: none;
   transition: background-color 0.15s;
 }
 .array-learning .neo-panel {
-  border-radius: 16px;
+  border-radius: 22px;
   background: var(--learning-surface);
   border-color: var(--learning-line);
+  box-shadow: var(--learning-shadow);
 }
 .array-learning :is(.soft-button, .primary-button) {
   min-height: 44px;
-  border-radius: 8px;
+  border-radius: 12px;
   transform: none;
   font-size: 14px;
+  box-shadow: var(--learning-button-shadow);
 }
 .array-learning .primary-button {
   background: #1760ff;
@@ -97,8 +96,11 @@
   color: var(--learning-muted);
 }
 .learning-input {
-  border-top: 1px solid var(--learning-line);
-  border-bottom: 1px solid var(--learning-line);
+  border: 1px solid var(--learning-line);
+  border-radius: 22px;
+  background: var(--learning-surface);
+  box-shadow: var(--learning-shadow);
+  padding: 0 20px;
   margin-bottom: 24px;
 }
 .learning-input summary {
@@ -157,6 +159,7 @@
   color: var(--learning-text);
   padding: 8px 12px;
   min-width: 0;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
 }
 .input-editor input {
   width: 100%;
@@ -189,9 +192,10 @@
 .learning-workspace {
   min-width: 0;
   border: 1px solid var(--learning-line);
-  border-radius: 16px;
+  border-radius: 22px;
   background: var(--learning-surface);
   overflow: hidden;
+  box-shadow: var(--learning-shadow);
 }
 .array-stage {
   padding: 20px 24px 12px;
@@ -246,6 +250,8 @@
   --state-fill: #d9e7fc;
   --state-line: #426ba6;
   --state-ink: #16335b;
+  --bar-bottom: #2563eb;
+  --bar-top: #4f83ff;
 }
 .bar-items {
   min-height: 225px;
@@ -269,7 +275,8 @@
   width: 65%;
   min-width: 20px;
   border-radius: 5px 5px 0 0;
-  background: var(--state-line);
+  background: linear-gradient(to top, var(--bar-bottom), var(--bar-top));
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--bar-bottom) 22%, transparent);
 }
 .bar-value {
   font-size: 15px;
@@ -307,26 +314,36 @@
   --state-fill: #fff1de;
   --state-line: #b85008;
   --state-ink: #813800;
+  --bar-bottom: #e9781d;
+  --bar-top: #ff9b42;
 }
 .state-active {
   --state-fill: #e5efff;
   --state-line: #1760ff;
   --state-ink: #1546aa;
+  --bar-bottom: #1b58e8;
+  --bar-top: #548bff;
 }
 .state-move {
   --state-fill: #fff0f1;
   --state-line: #c33342;
   --state-ink: #a0182a;
+  --bar-bottom: #d82d42;
+  --bar-top: #f15b68;
 }
 .state-done {
   --state-fill: #e1f5ed;
   --state-line: #00846b;
   --state-ink: #006650;
+  --bar-bottom: #078b73;
+  --bar-top: #25b99e;
 }
 .state-ordered {
   --state-fill: #e9eef7;
   --state-line: #657ca2;
   --state-ink: #263e65;
+  --bar-bottom: #3470d8;
+  --bar-top: #6c9eff;
 }
 .state-checked,
 .state-excluded,
@@ -334,6 +351,8 @@
   --state-fill: #f1f3f6;
   --state-line: #8290a5;
   --state-ink: #5c687a;
+  --bar-bottom: #8493aa;
+  --bar-top: #aeb9c9;
 }
 .state-hole .data-cell {
   border-style: dashed;
@@ -351,6 +370,36 @@
   --state-fill: #28374d;
   --state-line: #869bb8;
   --state-ink: #c4d2e5;
+}
+.dark .array-item {
+  --bar-bottom: #4185ff;
+  --bar-top: #78adff;
+}
+.dark .state-compare {
+  --bar-bottom: #ff8c36;
+  --bar-top: #ffb45f;
+}
+.dark .state-active {
+  --bar-bottom: #4385ff;
+  --bar-top: #7aafff;
+}
+.dark .state-move {
+  --bar-bottom: #ff5264;
+  --bar-top: #ff8993;
+}
+.dark .state-done {
+  --bar-bottom: #18bb98;
+  --bar-top: #4cdbbb;
+}
+.dark .state-ordered {
+  --bar-bottom: #6595e8;
+  --bar-top: #9fc0ff;
+}
+.dark .state-checked,
+.dark .state-excluded,
+.dark .state-inactive {
+  --bar-bottom: #879bb8;
+  --bar-top: #b3c4dc;
 }
 .stage-legend {
   display: flex;
@@ -421,8 +470,8 @@
   background: transparent;
 }
 .learning-playback button {
-  border-radius: 8px;
-  box-shadow: none;
+  border-radius: 12px;
+  box-shadow: var(--learning-button-shadow);
   transform: none;
   min-height: 44px;
 }
@@ -451,8 +500,9 @@
   min-width: 0;
   padding: 16px;
   background: var(--learning-surface);
-  border-radius: 16px;
+  border-radius: 22px;
   border: 1px solid var(--learning-line);
+  box-shadow: var(--learning-shadow);
 }
 .learning-code > label {
   display: flex;
@@ -497,7 +547,7 @@
 .compact-history > button {
   padding: 8px 12px;
   border-radius: 8px;
-  box-shadow: none;
+  box-shadow: var(--learning-button-shadow);
 }
 .compact-history > button p {
   font-size: 13px;
@@ -509,7 +559,11 @@
 }
 .learning-guide {
   margin-top: 32px;
-  border-top: 1px solid var(--learning-line);
+  border: 1px solid var(--learning-line);
+  border-radius: 22px;
+  background: var(--learning-surface);
+  padding: 0 20px;
+  box-shadow: var(--learning-shadow);
 }
 .learning-guide summary {
   min-height: 60px;
