@@ -27,6 +27,9 @@ const groups = {
     "avl",
     "tree-traversal",
     "max-heap",
+    "trie",
+    "red-black-tree",
+    "stack-linked-list",
   ],
   graph: [
     "dijkstra",

@@ -381,3 +381,395 @@ export function buildTraversalSteps(root, type) {
 
   return steps;
 }
+
+// ─── RED-BLACK TREE ──────────────────────────────────────────────────────────
+// A working copy carries parent links and a shared black NIL sentinel (CLRS).
+// Every recorded step stores a plain snapshot, so the model never holds cycles.
+const RED = "red",
+  BLACK = "black";
+
+function rbSession(root) {
+  const NIL = { color: BLACK, nil: true };
+  NIL.left = NIL.right = NIL.parent = NIL;
+  const build = (node, parent) => {
+    if (!node) return NIL;
+    const copy = {
+      id: node.id,
+      val: node.val,
+      color: node.color ?? BLACK,
+      parent,
+    };
+    copy.left = build(node.left, copy);
+    copy.right = build(node.right, copy);
+    return copy;
+  };
+  const t = { root: build(root, NIL) };
+  const plain = (n) =>
+    n === NIL
+      ? null
+      : {
+          id: n.id,
+          val: n.val,
+          color: n.color,
+          height: 1,
+          left: plain(n.left),
+          right: plain(n.right),
+        };
+  const steps = [];
+  const ids = (list) => list.filter((n) => n !== NIL).map((n) => n.id);
+  const push = (event, explanation, markers = {}) =>
+    steps.push({
+      tree: calculateTreeLayout(plain(t.root)),
+      explanation,
+      event,
+      markers: {
+        comparing: ids(markers.comparing ?? []),
+        swapping: ids(markers.swapping ?? []),
+        inserted: markers.inserted ?? null,
+        active: markers.active ?? null,
+      },
+    });
+  const replaceChild = (parent, oldChild, newChild) => {
+    if (parent === NIL) t.root = newChild;
+    else if (parent.left === oldChild) parent.left = newChild;
+    else parent.right = newChild;
+  };
+  const rotateLeft = (x) => {
+    const y = x.right;
+    x.right = y.left;
+    if (y.left !== NIL) y.left.parent = x;
+    y.parent = x.parent;
+    replaceChild(x.parent, x, y);
+    y.left = x;
+    x.parent = y;
+    return y;
+  };
+  const rotateRight = (x) => {
+    const y = x.left;
+    x.left = y.right;
+    if (y.right !== NIL) y.right.parent = x;
+    y.parent = x.parent;
+    replaceChild(x.parent, x, y);
+    y.right = x;
+    x.parent = y;
+    return y;
+  };
+  return {
+    NIL,
+    t,
+    steps,
+    push,
+    rotateLeft,
+    rotateRight,
+    model: () => plain(t.root),
+  };
+}
+
+const colorWord = (n) => (n.nil ? "empty (black)" : `${n.color} ${n.val}`);
+
+// Walks from the root; returns the node (or NIL) while recording each comparison.
+function rbWalk(session, value, found = "found") {
+  const { NIL, t, push } = session;
+  let node = t.root;
+  push(
+    "searchStart",
+    node === NIL ? "The tree is empty." : `Start at the root ${node.val}.`,
+    { active: node === NIL ? null : node.id },
+  );
+  while (node !== NIL) {
+    push("searchCompare", `Comparing ${value} with ${colorWord(node)}.`, {
+      comparing: [node],
+    });
+    if (value === node.val) {
+      push(found, `Found ${value}; the node is ${node.color}.`, {
+        active: node.id,
+      });
+      return node;
+    }
+    push(
+      "searchMove",
+      `${value} is ${value < node.val ? "less" : "greater"} than ${node.val}. Moving ${value < node.val ? "left" : "right"}.`,
+      { comparing: [node] },
+    );
+    node = value < node.val ? node.left : node.right;
+  }
+  push("notFound", `Reached an empty child; ${value} is not in the tree.`);
+  return NIL;
+}
+
+export function buildRBSearchSteps(root, value) {
+  validateNumbers([value]);
+  const session = rbSession(root);
+  rbWalk(session, value);
+  return session.steps;
+}
+
+export function buildRBInsertResult(root, values) {
+  validateInsert(root, values);
+  const session = rbSession(root);
+  const { NIL, t, push, rotateLeft, rotateRight } = session;
+  if (t.root === NIL && values.length) push("start", "Initial empty tree.");
+  for (const val of values) {
+    const z = {
+      id: uuidv4(),
+      val,
+      color: RED,
+      left: NIL,
+      right: NIL,
+      parent: NIL,
+    };
+    let parent = NIL,
+      node = t.root;
+    while (node !== NIL) {
+      push("compare", `Comparing ${val} with ${colorWord(node)}.`, {
+        comparing: [node],
+      });
+      parent = node;
+      const goLeft = val < node.val;
+      push(
+        "visit",
+        `${val} is ${goLeft ? "less than" : "greater than or equal to"} ${node.val}. Moving ${goLeft ? "left" : "right"}.`,
+        { comparing: [node] },
+      );
+      node = goLeft ? node.left : node.right;
+    }
+    z.parent = parent;
+    if (parent === NIL) t.root = z;
+    else if (val < parent.val) parent.left = z;
+    else parent.right = z;
+    push(
+      "insert",
+      parent === NIL
+        ? `Inserted ${val} as the root. New nodes start red.`
+        : `Inserted ${val} as a red leaf under ${parent.val}.`,
+      { inserted: z.id },
+    );
+    let cur = z;
+    while (cur.parent.color === RED) {
+      const p = cur.parent,
+        g = p.parent,
+        parentLeft = p === g.left;
+      const uncle = parentLeft ? g.right : g.left;
+      push(
+        "fixup",
+        `Red-red conflict: ${cur.val} and its parent ${p.val} are both red. The uncle is ${colorWord(uncle)}.`,
+        { swapping: [cur, p] },
+      );
+      if (uncle.color === RED) {
+        push(
+          "uncleRed",
+          `Case 1 (red uncle): recolor parent ${p.val} and uncle ${uncle.val} black, and grandparent ${g.val} red.`,
+          { swapping: [p, uncle, g] },
+        );
+        p.color = BLACK;
+        uncle.color = BLACK;
+        g.color = RED;
+        push(
+          "recolor",
+          `Recolored. Grandparent ${g.val} is now red, so the check continues from it.`,
+          { swapping: [p, uncle, g] },
+        );
+        cur = g;
+        continue;
+      }
+      if (cur === (parentLeft ? p.right : p.left)) {
+        push(
+          "triangle",
+          `Case 2 (black uncle, triangle): ${cur.val} is an inner child. Rotate ${p.val} ${parentLeft ? "left" : "right"} to straighten the line.`,
+          { swapping: [cur, p] },
+        );
+        cur = p;
+        if (parentLeft) rotateLeft(cur);
+        else rotateRight(cur);
+        push(
+          parentLeft ? "rotateLeft" : "rotateRight",
+          `Rotated ${parentLeft ? "left" : "right"} around ${cur.val}. The red nodes now form a straight line.`,
+          { swapping: [cur, cur.parent] },
+        );
+      }
+      const p2 = cur.parent;
+      push(
+        "line",
+        `Case 3 (black uncle, line): recolor parent ${p2.val} black and grandparent ${g.val} red, then rotate ${g.val} ${parentLeft ? "right" : "left"}.`,
+        { swapping: [p2, g] },
+      );
+      p2.color = BLACK;
+      g.color = RED;
+      if (parentLeft) rotateRight(g);
+      else rotateLeft(g);
+      push(
+        parentLeft ? "rotateRight" : "rotateLeft",
+        `Rotated ${parentLeft ? "right" : "left"} around ${g.val}. Black height is preserved on every path.`,
+        { swapping: [p2, g] },
+      );
+    }
+    if (t.root.color === RED) {
+      t.root.color = BLACK;
+      push(
+        "rootBlack",
+        `The root ${t.root.val} was red; recolor it black (the root is always black).`,
+        { swapping: [t.root] },
+      );
+    }
+    push(
+      "complete",
+      `Insertion of ${val} complete. Root is black, no red node has a red child, and black heights are equal.`,
+      { inserted: z.id },
+    );
+  }
+  return { steps: session.steps, finalModel: session.model() };
+}
+
+export function buildRBDeleteResult(root, value) {
+  validateNumbers([value]);
+  const session = rbSession(root);
+  const { NIL, t, push, rotateLeft, rotateRight } = session;
+  const z = rbWalk(session, value, "deleteFind");
+  if (z === NIL) {
+    push("deleteMissing", `Nothing to delete: ${value} is not in the tree.`);
+    return { steps: session.steps, finalModel: session.model() };
+  }
+  const transplant = (u, v) => {
+    if (u.parent === NIL) t.root = v;
+    else if (u === u.parent.left) u.parent.left = v;
+    else u.parent.right = v;
+    v.parent = u.parent;
+  };
+  let y = z,
+    originalColor = y.color,
+    x;
+  if (z.left === NIL) {
+    x = z.right;
+    push(
+      "remove",
+      `${value} has no left child. Splice it out and lift its right subtree.`,
+      { active: z.id },
+    );
+    transplant(z, z.right);
+  } else if (z.right === NIL) {
+    x = z.left;
+    push(
+      "remove",
+      `${value} has no right child. Splice it out and lift its left subtree.`,
+      { active: z.id },
+    );
+    transplant(z, z.left);
+  } else {
+    y = z.right;
+    while (y.left !== NIL) y = y.left;
+    originalColor = y.color;
+    x = y.right;
+    push(
+      "successor",
+      `${value} has two children. Its in-order successor is ${y.val} (${y.color}); it will take ${value}'s place.`,
+      { swapping: [z, y] },
+    );
+    if (y.parent === z) x.parent = y;
+    else {
+      transplant(y, y.right);
+      y.right = z.right;
+      y.right.parent = y;
+    }
+    transplant(z, y);
+    y.left = z.left;
+    y.left.parent = y;
+    y.color = z.color;
+  }
+  push(
+    "remove",
+    originalColor === BLACK
+      ? `Removed ${value}. A black node left its path, so that position carries an extra (double) black.`
+      : `Removed ${value}. The removed node was red, so no black height changed.`,
+    { swapping: x === NIL ? [] : [x] },
+  );
+  if (originalColor === BLACK) {
+    push("needFix", "Repairing the double-black position.", {
+      swapping: x === NIL ? [] : [x],
+    });
+    while (x !== t.root && x.color === BLACK) {
+      const left = x === x.parent.left;
+      let w = left ? x.parent.right : x.parent.left;
+      if (w.color === RED) {
+        push(
+          "siblingRed",
+          `Case 1 (red sibling ${w.val}): recolor sibling black and parent ${x.parent.val} red, then rotate the parent ${left ? "left" : "right"}.`,
+          { swapping: [w, x.parent] },
+        );
+        w.color = BLACK;
+        x.parent.color = RED;
+        if (left) rotateLeft(x.parent);
+        else rotateRight(x.parent);
+        w = left ? x.parent.right : x.parent.left;
+        push(
+          left ? "rotateLeft" : "rotateRight",
+          `Rotated. The new sibling ${w.val} is black.`,
+          { swapping: [w, x.parent] },
+        );
+      }
+      if (w.left.color === BLACK && w.right.color === BLACK) {
+        push(
+          "siblingBlack",
+          `Case 2 (black sibling ${w.val} with black children): recolor the sibling red and push the extra black up to ${x.parent.val}.`,
+          { swapping: [w, x.parent] },
+        );
+        w.color = RED;
+        x = x.parent;
+        push(
+          "fixDelete",
+          `Sibling is red now. Continue from ${x.val} (${x.color}).`,
+          { swapping: [x] },
+        );
+        continue;
+      }
+      let far = left ? w.right : w.left;
+      if (far.color === BLACK) {
+        const near = left ? w.left : w.right;
+        push(
+          "nearRed",
+          `Case 3 (sibling's far child black, near child ${near.val} red): recolor near black and sibling red, then rotate the sibling ${left ? "right" : "left"}.`,
+          { swapping: [near, w] },
+        );
+        near.color = BLACK;
+        w.color = RED;
+        if (left) rotateRight(w);
+        else rotateLeft(w);
+        w = left ? x.parent.right : x.parent.left;
+        far = left ? w.right : w.left;
+        push(
+          left ? "rotateRight" : "rotateLeft",
+          `Rotated. The sibling is now ${w.val} with a red far child.`,
+          { swapping: [w, far] },
+        );
+      }
+      push(
+        "farRed",
+        `Case 4 (red far child ${far.val}): sibling takes the parent's color, parent and far child turn black, then rotate the parent ${left ? "left" : "right"}.`,
+        { swapping: [w, x.parent, far] },
+      );
+      w.color = x.parent.color;
+      x.parent.color = BLACK;
+      far.color = BLACK;
+      const pivot = x.parent;
+      if (left) rotateLeft(pivot);
+      else rotateRight(pivot);
+      push(
+        left ? "rotateLeft" : "rotateRight",
+        `Rotated around ${pivot.val}. The extra black is absorbed.`,
+        { swapping: [w, pivot] },
+      );
+      x = t.root;
+    }
+    x.color = BLACK;
+    if (x !== NIL)
+      push(
+        "absorb",
+        `Color ${x.val} black to absorb any remaining extra black.`,
+        { swapping: [x] },
+      );
+  }
+  push(
+    "deleted",
+    `Deletion of ${value} complete. Red-black properties hold again.`,
+  );
+  return { steps: session.steps, finalModel: session.model() };
+}
