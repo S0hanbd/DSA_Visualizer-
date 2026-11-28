@@ -327,8 +327,10 @@ export default function DesignPage() {
             <div className="neo-panel p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <span className="muted-label">.primary-button</span>
-                  <div className="flex gap-4">
+                  <span className="muted-label">
+                    .primary-button — Call to action (blue)
+                  </span>
+                  <div className="flex flex-wrap gap-4">
                     <button className="primary-button">Play Animation</button>
                     <button className="primary-button bg-emerald-500 dark:bg-emerald-500 shadow-emerald-500/25 dark:shadow-emerald-500/25 hover:bg-emerald-400">
                       Success Action
@@ -337,10 +339,21 @@ export default function DesignPage() {
                 </div>
 
                 <div className="space-y-2">
-                  <span className="muted-label">.soft-button</span>
-                  <div className="flex gap-4">
+                  <span className="muted-label">
+                    .soft-button — Secondary outline pill
+                  </span>
+                  <div className="flex flex-wrap gap-4">
                     <button className="soft-button">Secondary Action</button>
                     <button className="soft-button">Cancel</button>
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <span className="muted-label">
+                    .dark-button — High-emphasis dark pill
+                  </span>
+                  <div className="flex flex-wrap gap-4">
+                    <button className="dark-button">Let&apos;s Connect</button>
                   </div>
                 </div>
 
