@@ -164,6 +164,20 @@ export default function TreeVisualization({
             if (isActive || isComparing) bgColor = "bg-blue-600";
             if (isSwapping) bgColor = "bg-amber-600";
             if (isInserted) bgColor = "bg-emerald-600";
+            // Red-black nodes keep their color; the step state is shown as a ring.
+            const isRB = node.color === "red" || node.color === "black";
+            let ring = "";
+            if (isRB) {
+              bgColor =
+                node.color === "red"
+                  ? "bg-red-600 border-2 border-red-900 dark:border-red-200"
+                  : "bg-slate-950 border-2 border-slate-400 dark:border-slate-200";
+              if (isActive || isComparing)
+                ring = "ring-4 ring-blue-500 dark:ring-sky-300";
+              if (isSwapping) ring = "ring-4 ring-amber-500 dark:ring-amber-300";
+              if (isInserted)
+                ring = "ring-4 ring-emerald-500 dark:ring-emerald-300";
+            }
 
             return (
               <motion.div
@@ -177,10 +191,20 @@ export default function TreeVisualization({
                 }}
                 exit={{ scale: 0, opacity: 0 }}
                 transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                className={`absolute w-12 h-12 rounded-full flex items-center justify-center text-white font-semibold text-lg shadow-md z-10 ${bgColor}`}
+                className={`absolute w-12 h-12 rounded-full flex items-center justify-center text-white font-semibold text-lg shadow-md z-10 ${bgColor} ${ring}`}
                 style={{ originX: 0.5, originY: 0.5 }}
+                data-color={isRB ? node.color : undefined}
+                aria-label={isRB ? `${node.val}, ${node.color} node` : undefined}
               >
                 {node.val}
+                {isRB && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-white text-[10px] font-black text-slate-900 border border-slate-500"
+                  >
+                    {node.color === "red" ? "R" : "B"}
+                  </span>
+                )}
               </motion.div>
             );
           })}

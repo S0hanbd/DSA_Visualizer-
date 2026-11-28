@@ -314,4 +314,28 @@ export const complexityBySlug = Object.freeze({
     "n = text length; m = pattern length; r = number of returned matches.",
     "Rolling hash with collision verification",
   ),
+  trie: profile(
+    "O(L)",
+    "O(N·L)",
+    "Insert, search, prefix check and delete each follow at most one edge per letter of the word, so the work depends on its length L, not on how many words are stored.",
+    "Each stored word can add up to L nodes when it shares no prefix. With an array of 26 child links per node, N words need O(N·L) nodes. A single operation needs only O(L) extra space for delete's path.",
+    "L = length of the word or prefix; N = number of stored words.",
+    "Insert, search, startsWith or delete of one word",
+  ),
+  "red-black-tree": profile(
+    "O(log n)",
+    "O(n)",
+    "Red-black rules keep the height within 2·log₂(n + 1). Insertion or deletion walks one root-to-leaf path, then recolors along that path and performs at most two rotations for an insertion or three for a deletion in total.",
+    "The tree stores n nodes, each with a key, color bit and parent link. The fix-up loops use constant extra memory, apart from the O(log n) path.",
+    "n = stored tree nodes; the bound is per operation.",
+    "Insert, delete or search in a red-black tree",
+  ),
+  "stack-linked-list": profile(
+    "O(1)",
+    "O(n)",
+    "Push changes only the head link, pop reads and removes the head, and peek reads it. None of them traverse the list.",
+    "The stack allocates one node for each of its n stored values, each holding a value and a next pointer. A single push, pop or peek needs constant extra space.",
+    "n = number of values currently stored.",
+    "Push, pop or peek",
+  ),
 });

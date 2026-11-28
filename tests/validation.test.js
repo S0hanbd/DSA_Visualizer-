@@ -76,7 +76,7 @@ test("bounded coloring retains each solution once, with count-only timeline snap
 });
 
 test("capability registration controls availability and unsupported requests never fabricate results", () => {
-  assert.equal(Object.keys(capabilities).length, 37);
+  assert.equal(Object.keys(capabilities).length, 40);
   assert.deepEqual(
     Object.keys(capabilities).sort(),
     Object.keys(algorithmMap).sort(),

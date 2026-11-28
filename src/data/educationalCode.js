@@ -309,6 +309,238 @@ const rabin = `vector<int> rabinKarp(const string& text,const string& pattern) {
     return matches; // @complete
 }`;
 
+const trieSource = `struct TrieNode {
+    TrieNode* next[26] = {};
+    bool isWord = false;
+};
+class Trie {
+    TrieNode* root = new TrieNode();
+    const TrieNode* walk(const string& text) const {
+        const TrieNode* node = root; // @walkStart
+        for (char c : text) {
+            node = node->next[c - 'a']; // @walk
+            if (!node) return nullptr; // @missing
+        }
+        return node;
+    }
+public:
+    void insert(const string& word) {
+        TrieNode* node = root; // @start
+        for (char c : word) {
+            int i = c - 'a';
+            if (!node->next[i]) node->next[i] = new TrieNode(); // @create
+            node = node->next[i]; // @follow
+        }
+        node->isWord = true; // @markEnd
+    }
+    bool search(const string& word) const {
+        const TrieNode* node = walk(word);
+        return node && node->isWord; // @found
+    }
+    bool startsWith(const string& prefix) const {
+        return walk(prefix) != nullptr; // @prefix
+    }
+    bool erase(const string& word) {
+        vector<pair<TrieNode*, int>> path;
+        TrieNode* node = root; // @deleteStart
+        for (char c : word) {
+            int i = c - 'a';
+            if (!node->next[i]) return false; // @notFound
+            path.push_back({node, i}); // @deletePath
+            node = node->next[i];
+        }
+        if (!node->isWord) return false; // @notWord
+        node->isWord = false; // @unmark
+        for (int k = (int)path.size() - 1; k >= 0; --k) {
+            TrieNode* child = path[k].first->next[path[k].second];
+            bool hasChild = any_of(begin(child->next), end(child->next), [](TrieNode* n) { return n != nullptr; });
+            if (child->isWord || hasChild) break; // @keep
+            delete child; // @prune
+            path[k].first->next[path[k].second] = nullptr;
+        }
+        return true; // @complete
+    }
+};`;
+const redBlackSource = `enum Color { RED, BLACK };
+struct RBNode {
+    int key;
+    Color color = RED;
+    RBNode *left = nullptr, *right = nullptr, *parent = nullptr;
+    RBNode(int k) : key(k) {}
+};
+class RedBlackTree {
+public:
+    RBNode* root = nullptr;
+private:
+    static Color colorOf(RBNode* n) { return n ? n->color : BLACK; }
+    void rotateLeft(RBNode* x) { // @rotateLeft
+        RBNode* y = x->right;
+        x->right = y->left;
+        if (y->left) y->left->parent = x;
+        y->parent = x->parent;
+        if (!x->parent) root = y;
+        else if (x == x->parent->left) x->parent->left = y;
+        else x->parent->right = y;
+        y->left = x;
+        x->parent = y;
+    }
+    void rotateRight(RBNode* x) { // @rotateRight
+        RBNode* y = x->left;
+        x->left = y->right;
+        if (y->right) y->right->parent = x;
+        y->parent = x->parent;
+        if (!x->parent) root = y;
+        else if (x == x->parent->left) x->parent->left = y;
+        else x->parent->right = y;
+        y->right = x;
+        x->parent = y;
+    }
+    void fixInsert(RBNode* z) {
+        while (z->parent && z->parent->color == RED) { // @fixup
+            RBNode* p = z->parent;
+            RBNode* g = p->parent;
+            bool parentIsLeft = (p == g->left);
+            RBNode* uncle = parentIsLeft ? g->right : g->left;
+            if (colorOf(uncle) == RED) { // @uncleRed
+                p->color = BLACK; uncle->color = BLACK; g->color = RED; // @recolor
+                z = g;
+                continue;
+            }
+            if (z == (parentIsLeft ? p->right : p->left)) { // @triangle
+                z = p;
+                if (parentIsLeft) rotateLeft(z); else rotateRight(z);
+                p = z->parent;
+            }
+            p->color = BLACK; g->color = RED; // @line
+            if (parentIsLeft) rotateRight(g); else rotateLeft(g);
+        }
+        root->color = BLACK; // @rootBlack
+    }
+    void transplant(RBNode* u, RBNode* v) {
+        if (!u->parent) root = v;
+        else if (u == u->parent->left) u->parent->left = v;
+        else u->parent->right = v;
+        if (v) v->parent = u->parent;
+    }
+    void fixDelete(RBNode* x, RBNode* xParent) {
+        while (x != root && colorOf(x) == BLACK) { // @fixDelete
+            bool left = (x == xParent->left);
+            RBNode* w = left ? xParent->right : xParent->left;
+            if (colorOf(w) == RED) { // @siblingRed
+                w->color = BLACK; xParent->color = RED;
+                if (left) rotateLeft(xParent); else rotateRight(xParent);
+                w = left ? xParent->right : xParent->left;
+            }
+            if (colorOf(w->left) == BLACK && colorOf(w->right) == BLACK) { // @siblingBlack
+                w->color = RED;
+                x = xParent;
+                xParent = x->parent;
+                continue;
+            }
+            RBNode* farChild = left ? w->right : w->left;
+            if (colorOf(farChild) == BLACK) { // @nearRed
+                RBNode* nearChild = left ? w->left : w->right;
+                nearChild->color = BLACK; w->color = RED;
+                if (left) rotateRight(w); else rotateLeft(w);
+                w = left ? xParent->right : xParent->left;
+                farChild = left ? w->right : w->left;
+            }
+            w->color = xParent->color; xParent->color = BLACK; // @farRed
+            if (farChild) farChild->color = BLACK;
+            if (left) rotateLeft(xParent); else rotateRight(xParent);
+            x = root;
+            xParent = nullptr;
+        }
+        if (x) x->color = BLACK; // @absorb
+    }
+public:
+    void insert(int key) {
+        RBNode* parent = nullptr; RBNode* cur = root; // @start
+        while (cur) { // @compare
+            parent = cur;
+            cur = key < cur->key ? cur->left : cur->right; // @visit
+        }
+        RBNode* z = new RBNode(key); // @insert
+        z->parent = parent;
+        if (!parent) root = z;
+        else if (key < parent->key) parent->left = z;
+        else parent->right = z;
+        fixInsert(z); // @complete
+    }
+    RBNode* search(int key) const {
+        RBNode* cur = root; // @searchStart
+        while (cur) { // @searchCompare
+            if (cur->key == key) return cur; // @found
+            cur = key < cur->key ? cur->left : cur->right; // @searchMove
+        }
+        return nullptr; // @notFound
+    }
+    bool erase(int key) {
+        RBNode* z = search(key); // @deleteFind
+        if (!z) return false; // @deleteMissing
+        Color removedColor = z->color;
+        RBNode* x;
+        RBNode* xParent;
+        if (!z->left) { // @remove
+            x = z->right; xParent = z->parent;
+            transplant(z, z->right);
+        } else if (!z->right) {
+            x = z->left; xParent = z->parent;
+            transplant(z, z->left);
+        } else {
+            RBNode* y = z->right;
+            while (y->left) y = y->left; // @successor
+            removedColor = y->color;
+            x = y->right;
+            if (y->parent == z) xParent = y;
+            else {
+                xParent = y->parent;
+                transplant(y, y->right);
+                y->right = z->right;
+                y->right->parent = y;
+            }
+            transplant(z, y);
+            y->left = z->left;
+            y->left->parent = y;
+            y->color = z->color;
+        }
+        delete z;
+        if (removedColor == BLACK) fixDelete(x, xParent); // @needFix
+        return true; // @deleted
+    }
+};`;
+const linkedStackSource = `struct StackNode {
+    int value;
+    StackNode* next;
+    StackNode(int v, StackNode* n) : value(v), next(n) {}
+};
+class LinkedStack {
+    StackNode* head = nullptr; // head is the top of the stack
+    int count = 0;
+public:
+    void push(int value) {
+        StackNode* node = new StackNode(value, nullptr); // @allocate
+        node->next = head; // @link
+        head = node; // @head
+        ++count;
+    }
+    int pop() {
+        if (!head) throw underflow_error("stack is empty"); // @empty
+        StackNode* old = head; // @mark
+        int value = old->value;
+        head = head->next; // @advance
+        delete old; // @release
+        --count;
+        return value; // @complete
+    }
+    int peek() const {
+        if (!head) throw underflow_error("stack is empty");
+        return head->value; // @peek
+    }
+    bool empty() const { return head == nullptr; }
+    int size() const { return count; }
+    ~LinkedStack() { while (head) pop(); }
+};`;
 export const sourceOverrides = {
   ...graphSources,
   "bubble-sort": `void bubbleSort(int arr[],int n) {
@@ -364,6 +596,9 @@ void quickSort(int arr[], int low, int high) {
   "floyd-warshall": floyd,
   "string-matching": naive,
   "rabin-karp": rabin,
+  trie: trieSource,
+  "red-black-tree": redBlackSource,
+  "stack-linked-list": linkedStackSource,
 };
 
 // Legacy source snippets are mapped centrally by statement, never by scattered line numbers.

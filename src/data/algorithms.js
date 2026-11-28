@@ -31,7 +31,11 @@ export const categories = [
       "circular-linked-list",
     ],
   },
-  { name: "Stack", path: "/stack", algorithms: ["stack-array"] },
+  {
+    name: "Stack",
+    path: "/stack",
+    algorithms: ["stack-array", "stack-linked-list"],
+  },
   {
     name: "Queue",
     path: "/queue",
@@ -45,7 +49,15 @@ export const categories = [
   {
     name: "Trees",
     path: "/trees",
-    algorithms: ["binary-tree", "bst", "avl", "tree-traversal", "max-heap"],
+    algorithms: [
+      "binary-tree",
+      "bst",
+      "avl",
+      "tree-traversal",
+      "max-heap",
+      "trie",
+      "red-black-tree",
+    ],
   },
   {
     name: "Graphs",
@@ -734,6 +746,33 @@ export const algorithms = [
     description:
       "Uses a rolling hash and character verification to find every occurrence of one ASCII pattern, including overlaps.",
     comingSoon: false,
+  }),
+  makeAlgorithm({
+    slug: "trie",
+    title: "Trie (Prefix Tree)",
+    category: "Trees",
+    description:
+      "Stores words along letter-labelled edges so insert, search, prefix checks and delete follow one path per word.",
+    type: "concept",
+    language: "cpp",
+  }),
+  makeAlgorithm({
+    slug: "red-black-tree",
+    title: "Red-Black Tree",
+    category: "Trees",
+    description:
+      "A self-balancing BST that colors nodes red or black and uses recoloring and rotations to keep height logarithmic.",
+    type: "concept",
+    language: "cpp",
+  }),
+  makeAlgorithm({
+    slug: "stack-linked-list",
+    title: "Stack Linked List Implementation",
+    category: "Stack",
+    description:
+      "Implements a last-in, first-out stack with a singly linked list whose head is the top.",
+    type: "concept",
+    language: "cpp",
   }),
 ];
 

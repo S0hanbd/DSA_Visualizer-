@@ -12,6 +12,8 @@ import QueueUsingStacksVisualization from "../components/QueueUsingStacksVisuali
 import LinkedListVisualization from "../components/LinkedListVisualization.jsx";
 import LinkedListWorkspace from "../components/LinkedListWorkspace.jsx";
 import TreeVisualization from "../components/TreeVisualization.jsx";
+import TrieWorkspace from "../components/TrieWorkspace.jsx";
+import LinkedStackWorkspace from "../components/LinkedStackWorkspace.jsx";
 import usePlayback from "../hooks/usePlayback.js";
 import { algorithmMap } from "../data/algorithms.js";
 import { sourceEvent } from "../data/educationalCode.js";
@@ -83,6 +85,9 @@ export default function StructurePage({ overrideSlug }) {
     overrideSlug ?? location.pathname.split("/").filter(Boolean).at(-1);
   const algorithm = algorithmMap[slug];
   if (!algorithm) return <Navigate to="/" replace />;
+  if (slug === "trie") return <TrieWorkspace key={slug} algorithm={algorithm} />;
+  if (slug === "stack-linked-list")
+    return <LinkedStackWorkspace key={slug} algorithm={algorithm} />;
   if (listTypes[slug])
     return <LinkedListWorkspace key={slug} algorithm={algorithm} />;
   return <StructureWorkspace key={slug} slug={slug} algorithm={algorithm} />;
@@ -98,7 +103,13 @@ function StructureWorkspace({ slug, algorithm }) {
   const [error, setError] = useState(""),
     [isMax, setIsMax] = useState(true);
   const isList = Boolean(listTypes[slug]);
-  const isTree = ["binary-tree", "bst", "avl", "tree-traversal"].includes(slug);
+  const isTree = [
+    "binary-tree",
+    "bst",
+    "avl",
+    "tree-traversal",
+    "red-black-tree",
+  ].includes(slug);
   const isHeap = ["priority-queue", "max-heap"].includes(slug);
   const isQueue = ["linear-queue", "circular-queue"].includes(slug);
   const capacity = isList
@@ -127,9 +138,21 @@ function StructureWorkspace({ slug, algorithm }) {
           const result =
             slug === "avl"
               ? tree.buildAVLInsertResult(model, values)
-              : { steps: tree.buildBSTInsertSteps(model, values) };
+              : slug === "red-black-tree"
+                ? tree.buildRBInsertResult(model, values)
+                : { steps: tree.buildBSTInsertSteps(model, values) };
           steps = result.steps;
-          finalModel = result.finalModel ?? steps.at(-1)?.tree ?? model;
+          finalModel =
+            "finalModel" in result
+              ? result.finalModel
+              : (steps.at(-1)?.tree ?? model);
+        } else if (operation === "delete") {
+          const result = tree.buildRBDeleteResult(model, parseNumber(value));
+          steps = result.steps;
+          finalModel = result.finalModel;
+        } else if (operation === "search") {
+          steps = tree.buildRBSearchSteps(model, parseNumber(value));
+          finalModel = model;
         } else {
           steps = tree.buildTraversalSteps(model, operation);
           finalModel = model;
@@ -340,6 +363,12 @@ function StructureWorkspace({ slug, algorithm }) {
                       : "Enqueue",
                   () => insert(false),
                 )}
+                {slug === "red-black-tree" && (
+                  <>
+                    {button("Delete", () => execute("delete"))}
+                    {button("Search", () => execute("search"))}
+                  </>
+                )}
                 {!isTree &&
                   button(
                     slug === "stack-array"
@@ -429,6 +458,12 @@ function StructureWorkspace({ slug, algorithm }) {
               <LinkedListVisualization step={step} algorithm={algorithm} />
             ) : (
               <TreeVisualization tree={step.tree} markers={step.markers} />
+            )}
+            {slug === "red-black-tree" && (
+              <p className="mt-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Nodes are filled red or black and carry an R or B badge. Rings
+                mark the nodes involved in the current step.
+              </p>
             )}
             <p
               role="status"

@@ -41,6 +41,11 @@ const exercises = {
   "bellman-ford": "auto d=bellmanFord(3,{{0,1,4},{1,2,-2}},0);assert(d[2]==2);",
   "floyd-warshall":
     "double inf=numeric_limits<double>::infinity();auto d=floydWarshall({{0,3,inf},{inf,0,-1},{inf,inf,0}});assert(d[0][2]==2);",
+  trie: 'Trie t;for(string w:{"car","card","care","cat"})t.insert(w);assert(t.search("car")&&t.search("card")&&!t.search("ca"));assert(t.startsWith("ca")&&!t.startsWith("do"));assert(t.erase("card"));assert(!t.search("card")&&t.search("car")&&t.search("care"));assert(!t.erase("card"));assert(t.erase("car"));assert(t.search("care")&&t.startsWith("car"));assert(!t.erase("ca"));',
+  "red-black-tree":
+    "RedBlackTree t;for(int v:{41,38,31,12,19,8,50,60,70,1,2,3,4,5,6,45,44,43,42})t.insert(v);auto bh=[&](auto&& self,RBNode*n)->int{if(!n)return 1;if(n->color==RED){assert(!n->left||n->left->color==BLACK);assert(!n->right||n->right->color==BLACK);}int l=self(self,n->left),r=self(self,n->right);assert(l==r);return l+(n->color==BLACK?1:0);};assert(t.root->color==BLACK);bh(bh,t.root);assert(t.search(19)&&!t.search(99));for(int v:{8,41,1,60,38,12,5})assert(t.erase(v));assert(!t.erase(8));assert(!t.search(8)&&t.search(70));assert(t.root->color==BLACK);bh(bh,t.root);",
+  "stack-linked-list":
+    "LinkedStack s;for(int v:{1,2,3})s.push(v);assert(s.peek()==3&&s.size()==3);assert(s.pop()==3);assert(s.pop()==2);s.push(9);assert(s.pop()==9);assert(s.pop()==1);assert(s.empty());bool threw=false;try{s.pop();}catch(const underflow_error&){threw=true;}assert(threw);",
 };
 let verified = 0;
 for (const algorithm of algorithms) {
