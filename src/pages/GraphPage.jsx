@@ -23,7 +23,17 @@ import {
   buildDfsSteps,
   buildPrimSteps,
   buildKruskalSteps,
+  buildTopologicalSortSteps,
+  buildAStarSteps,
+  EXAMPLE_DAG,
+  EXAMPLE_CYCLIC_GRAPH,
+  EXAMPLE_ASTAR_GRAPH,
 } from "../logic/graphInteractive.js";
+
+const DEFAULT_GRAPHS = {
+  "topological-sort": EXAMPLE_DAG,
+  astar: EXAMPLE_ASTAR_GRAPH,
+};
 
 function TabButton({ active, label, onClick }) {
   return (
@@ -62,8 +72,10 @@ export default function GraphPage({ overrideSlug }) {
   const [activeTab, setActiveTab] = useState("Algorithm"); // "Build Graph" | "Algorithm"
 
   // Graph State
-  const [nodes, setNodes] = useState(EXAMPLE_GRAPH.nodes);
-  const [edges, setEdges] = useState(EXAMPLE_GRAPH.edges);
+  const defaultGraph = DEFAULT_GRAPHS[rawSlug] ?? EXAMPLE_GRAPH;
+  const isDirected = rawSlug === "topological-sort";
+  const [nodes, setNodes] = useState(defaultGraph.nodes);
+  const [edges, setEdges] = useState(defaultGraph.edges);
 
   // Builder State
   const [sourceId, setSourceId] = useState("");
@@ -73,7 +85,7 @@ export default function GraphPage({ overrideSlug }) {
 
   // Algorithm State
   const [startNode, setStartNode] = useState("A");
-  const [endNode, setEndNode] = useState("F");
+  const [endNode, setEndNode] = useState(rawSlug === "astar" ? "G" : "F");
   const [steps, setSteps] = useState([
     { status: "Idle", explanation: "Ready to run algorithm.", markers: {} },
   ]);
@@ -129,6 +141,11 @@ export default function GraphPage({ overrideSlug }) {
       newSteps = buildPrimSteps(nodes, edges, startNode);
     } else if (rawSlug === "kruskal") {
       newSteps = buildKruskalSteps(nodes, edges);
+    } else if (rawSlug === "topological-sort") {
+      newSteps = buildTopologicalSortSteps(nodes, edges);
+    } else if (rawSlug === "astar") {
+      if (!startNode || !endNode) return;
+      newSteps = buildAStarSteps(nodes, edges, startNode, endNode);
     }
 
     setSteps([
@@ -191,12 +208,15 @@ export default function GraphPage({ overrideSlug }) {
           target: targetId,
           weight: parseNumber(weight, {
             integer: false,
-            min: rawSlug === "dijkstra" ? 0 : -LIMITS.weight,
+            min: ["dijkstra", "astar"].includes(rawSlug) ? 0 : -LIMITS.weight,
             max: LIMITS.weight,
           }),
         },
       ];
-      validateGraph(nodes, next, { nonnegative: rawSlug === "dijkstra" });
+      validateGraph(nodes, next, {
+        nonnegative: ["dijkstra", "astar"].includes(rawSlug),
+        directed: isDirected,
+      });
       setEdges(next);
       setError("");
     } catch (error) {
@@ -280,6 +300,9 @@ export default function GraphPage({ overrideSlug }) {
                         if (val === "example2") selectedGraph = EXAMPLE_GRAPH_2;
                         if (val === "example3") selectedGraph = EXAMPLE_GRAPH_3;
                         if (val === "example4") selectedGraph = EXAMPLE_GRAPH_4;
+                        if (val === "dag") selectedGraph = EXAMPLE_DAG;
+                        if (val === "cyclic") selectedGraph = EXAMPLE_CYCLIC_GRAPH;
+                        if (val === "astar") selectedGraph = EXAMPLE_ASTAR_GRAPH;
 
                         if (selectedGraph) {
                           setNodes(selectedGraph.nodes);
@@ -295,10 +318,23 @@ export default function GraphPage({ overrideSlug }) {
                         }
                       }}
                     >
-                      <option value="example1">Example Graph 1</option>
-                      <option value="example2">Example Graph 2</option>
-                      <option value="example3">Example Graph 3</option>
-                      <option value="example4">Large Complex Graph</option>
+                      {rawSlug === "topological-sort" && (
+                        <>
+                          <option value="dag">Directed acyclic graph</option>
+                          <option value="cyclic">Graph with a cycle</option>
+                        </>
+                      )}
+                      {rawSlug === "astar" && (
+                        <option value="astar">A* grid-like graph</option>
+                      )}
+                      {rawSlug !== "topological-sort" && (
+                        <>
+                          <option value="example1">Example Graph 1</option>
+                          <option value="example2">Example Graph 2</option>
+                          <option value="example3">Example Graph 3</option>
+                          <option value="example4">Large Complex Graph</option>
+                        </>
+                      )}
                     </select>
                   </div>
 
@@ -376,7 +412,7 @@ export default function GraphPage({ overrideSlug }) {
                       Execute the graph algorithm
                     </p>
 
-                    {rawSlug !== "kruskal" && (
+                    {!["kruskal", "topological-sort"].includes(rawSlug) && (
                       <div
                         className={`grid ${["prim"].includes(rawSlug) ? "grid-cols-1" : "grid-cols-2"} gap-4 mb-4`}
                       >
@@ -448,6 +484,44 @@ export default function GraphPage({ overrideSlug }) {
                     </div>
                   </div>
 
+                  {rawSlug === "topological-sort" && (
+                    <div className="p-4 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-900/50">
+                      <h3 className="font-bold text-sm text-slate-800 dark:text-slate-200">
+                        Kahn State
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                        Queue, order and cycle check
+                      </p>
+                      {[
+                        ["Queue", activeStepObj.markers?.queue],
+                        ["Order", activeStepObj.markers?.order],
+                      ].map(([label, list]) => (
+                        <div
+                          key={label}
+                          className="flex justify-between items-center mb-2"
+                        >
+                          <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                            {label}:
+                          </span>
+                          <span className="text-sm font-mono font-bold text-slate-900 dark:text-white">
+                            {list?.length ? list.join(" → ") : "-"}
+                          </span>
+                        </div>
+                      ))}
+                      {activeStepObj.markers?.outcome === "cycle" && (
+                        <p
+                          role="alert"
+                          className="text-sm font-bold text-red-600 dark:text-red-400"
+                        >
+                          Cycle detected among{" "}
+                          {activeStepObj.markers.cycleNodes.join(", ")}. No
+                          topological order exists.
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {rawSlug !== "topological-sort" && (
                   <div className="p-4 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-900/50">
                     <h3 className="font-bold text-sm text-slate-800 dark:text-slate-200">
                       Current Path
@@ -481,6 +555,64 @@ export default function GraphPage({ overrideSlug }) {
                       </span>
                     </div>
                   </div>
+                  )}
+
+                  {rawSlug === "astar" && activeStepObj.markers?.g && (
+                    <div className="p-4 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-900/50 overflow-x-auto">
+                      <h3 className="font-bold text-sm text-slate-800 dark:text-slate-200">
+                        A* State
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                        f = g + h, where h = {activeStepObj.markers.heuristicScale.toFixed(3)} × straight-line distance
+                      </p>
+                      <p className="text-xs font-mono text-slate-700 dark:text-slate-300">
+                        Open: {activeStepObj.markers.open.join(", ") || "-"}
+                      </p>
+                      <p className="text-xs font-mono text-slate-700 dark:text-slate-300 mb-3">
+                        Closed: {activeStepObj.markers.closed.join(", ") || "-"}
+                      </p>
+                      <table className="w-full text-xs text-left">
+                        <thead className="text-slate-500 dark:text-slate-400 border-b border-slate-200 dark:border-slate-700">
+                          <tr>
+                            <th className="pb-1">Node</th>
+                            <th className="pb-1 text-right">g</th>
+                            <th className="pb-1 text-right">h</th>
+                            <th className="pb-1 text-right">f</th>
+                          </tr>
+                        </thead>
+                        <tbody className="font-mono">
+                          {Object.keys(activeStepObj.markers.g).map((nodeId) => {
+                            const { g, h, f } = activeStepObj.markers;
+                            const show = (v) =>
+                              v === Infinity
+                                ? "∞"
+                                : Number.isInteger(v)
+                                  ? v
+                                  : v.toFixed(2);
+                            return (
+                              <tr
+                                key={`astar-${nodeId}`}
+                                className="border-b border-slate-200 dark:border-slate-800/50"
+                              >
+                                <td className="py-1 font-bold text-slate-700 dark:text-slate-300">
+                                  {nodeId}
+                                </td>
+                                <td className="py-1 text-right text-emerald-600 dark:text-emerald-400">
+                                  {show(g[nodeId])}
+                                </td>
+                                <td className="py-1 text-right text-blue-600 dark:text-blue-400">
+                                  {show(h[nodeId])}
+                                </td>
+                                <td className="py-1 text-right text-slate-900 dark:text-white">
+                                  {show(f[nodeId])}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
 
                   {rawSlug === "dijkstra" &&
                     activeStepObj.markers?.distances && (
@@ -577,6 +709,7 @@ export default function GraphPage({ overrideSlug }) {
               nodes={nodes}
               edges={edges}
               step={activeStepObj}
+              directed={isDirected}
               onCanvasClick={handleCanvasClick}
               onNodePositionChange={handleNodePositionChange}
             />

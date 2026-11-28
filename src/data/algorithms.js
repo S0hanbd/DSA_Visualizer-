@@ -50,7 +50,7 @@ export const categories = [
   {
     name: "Graphs",
     path: "/graph",
-    algorithms: ["bfs", "dfs", "dijkstra", "prim", "kruskal", "bellman-ford"],
+    algorithms: ["bfs", "dfs", "dijkstra", "prim", "kruskal", "bellman-ford", "topological-sort", "astar"],
   },
   {
     name: "Greedy",
@@ -734,6 +734,24 @@ export const algorithms = [
     description:
       "Uses a rolling hash and character verification to find every occurrence of one ASCII pattern, including overlaps.",
     comingSoon: false,
+  }),
+  makeAlgorithm({
+    slug: "topological-sort",
+    title: "Topological Sort (Kahn)",
+    category: "Graphs",
+    description:
+      "Orders the nodes of a directed acyclic graph so every edge points forward, using an in-degree queue, and reports cycles.",
+    type: "concept",
+    language: "cpp",
+  }),
+  makeAlgorithm({
+    slug: "astar",
+    title: "A* Search",
+    category: "Graphs",
+    description:
+      "Finds a shortest path by expanding the open node with the lowest f = g + h, guided by a straight-line heuristic.",
+    type: "concept",
+    language: "cpp",
   }),
 ];
 
