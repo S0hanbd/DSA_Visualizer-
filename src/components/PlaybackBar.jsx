@@ -39,8 +39,7 @@ export default function PlaybackBar({
         ? [1200, 600, 300, 150]
         : null;
   const baseSpeed = variant === "linked" ? 1600 : 600;
-  const buttonClass =
-    "inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-slate-100 px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:-translate-y-px hover:bg-white hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 disabled:cursor-not-allowed disabled:opacity-45 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700";
+  const buttonClass = "soft-button min-h-11 px-4";
 
   return (
     <section
@@ -60,7 +59,7 @@ export default function PlaybackBar({
         </button>
         <button
           type="button"
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-blue-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-blue-600/25 transition hover:-translate-y-px hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 dark:bg-blue-500 dark:hover:bg-blue-400"
+          className="primary-button min-h-11 px-5 font-bold"
           onClick={isPlaying ? onPause : atEnd && onReplay ? onReplay : onPlay}
           disabled={disabled || (!isPlaying && atEnd && !onReplay)}
         >

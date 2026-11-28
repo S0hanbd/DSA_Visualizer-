@@ -48,31 +48,6 @@
   opacity: 0.45;
   cursor: not-allowed;
 }
-.linked-list-page :is(.soft-button, .primary-button) {
-  min-height: 44px;
-  border-radius: 9px;
-  box-shadow: none;
-  transform: none;
-  padding: 10px 14px;
-  font-size: 14px;
-  font-weight: 600;
-  transition: background-color 0.15s;
-}
-.linked-list-page .soft-button {
-  border: 1px solid var(--list-line);
-  color: var(--list-text);
-  background: var(--list-surface);
-}
-.linked-list-page .soft-button:hover {
-  background: var(--list-blue-pale);
-}
-.linked-list-page .primary-button {
-  color: #fff;
-  background: #1760ff;
-}
-.linked-list-page .primary-button:hover {
-  background: #124bc9;
-}
 .linked-list-page label {
   display: flex;
   flex-direction: column;
@@ -480,18 +455,6 @@
   box-shadow: none;
   padding: 16px 0 22px;
   gap: 14px;
-}
-.list-playback button {
-  box-shadow: none;
-  transform: none;
-  border-radius: 9px;
-}
-.list-playback button[class*="bg-blue-600"] {
-  background: #1760ff;
-  color: #fff;
-}
-.list-playback button[class*="bg-blue-600"]:hover {
-  background: #124bc9;
 }
 .list-playback > div:last-child {
   flex-direction: row;

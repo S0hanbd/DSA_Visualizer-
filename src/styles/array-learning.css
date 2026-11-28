@@ -4,10 +4,11 @@
   --learning-text: #111e37;
   --learning-muted: #52617a;
   --learning-line: #e4eaf3;
+  --learning-control-line: #94a3b8;
   --learning-blue: #1760ff;
   --learning-subtle: #edf4ff;
   --learning-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
-  --learning-button-shadow: 0 2px 6px rgba(15, 23, 42, 0.1);
+  --learning-button-shadow: 0 6px 16px rgba(15, 23, 42, 0.14);
   max-width: 1400px;
   margin: auto;
   padding: 20px 32px 48px;
@@ -20,10 +21,11 @@
   --learning-text: #e8eef9;
   --learning-muted: #b4c2d7;
   --learning-line: #34435a;
+  --learning-control-line: #64748b;
   --learning-blue: #86b1ff;
   --learning-subtle: #172d4c;
   --learning-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
-  --learning-button-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+  --learning-button-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
 }
 .array-learning button,
 .array-learning summary,
@@ -38,33 +40,11 @@
   outline: 2px solid var(--learning-blue);
   outline-offset: 4px;
 }
-.array-learning :is(.neo-panel, .soft-button, .primary-button) {
-  transition: background-color 0.15s;
-}
 .array-learning .neo-panel {
   border-radius: 22px;
   background: var(--learning-surface);
   border-color: var(--learning-line);
   box-shadow: var(--learning-shadow);
-}
-.array-learning :is(.soft-button, .primary-button) {
-  min-height: 44px;
-  border-radius: 12px;
-  transform: none;
-  font-size: 14px;
-  box-shadow: var(--learning-button-shadow);
-}
-.array-learning .primary-button {
-  background: #1760ff;
-  color: white;
-}
-.array-learning .primary-button:hover {
-  background: #124bd0;
-}
-.array-learning .soft-button {
-  border: 1px solid var(--learning-line);
-  background: var(--learning-surface);
-  color: var(--learning-text);
 }
 .learning-breadcrumb {
   display: flex;
@@ -469,12 +449,6 @@
   gap: 12px;
   background: transparent;
 }
-.learning-playback button {
-  border-radius: 12px;
-  box-shadow: var(--learning-button-shadow);
-  transform: none;
-  min-height: 44px;
-}
 .learning-playback > div:last-child {
   flex-direction: row;
   flex-wrap: wrap;
@@ -812,7 +786,7 @@
   margin-left: 5px;
   font-size: 10px;
 }
-.array-learning .learning-playback button[class*="bg-blue-600"] {
+.array-learning .learning-playback .primary-button {
   background: #1760ff;
   color: #fff;
 }
