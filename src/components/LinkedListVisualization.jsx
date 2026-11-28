@@ -134,16 +134,18 @@ function ListNode({
           y="-10"
           textAnchor="middle"
         >
-          {stateLabel}
+          {isNew && !removing && !found
+            ? `${stateLabel} · ${reachableIndex >= 0 ? `[${reachableIndex}]` : "Not connected"}`
+            : stateLabel}
         </text>
       )}
-      <text className="list-index" x={width / 2} y="97" textAnchor="middle">
-        {reachableIndex >= 0
-          ? `[${reachableIndex}]`
-          : isNew
-            ? "Not connected"
+      {!(isNew && !removing && !found) && (
+        <text className="list-index" x={width / 2} y="97" textAnchor="middle">
+          {reachableIndex >= 0
+            ? `[${reachableIndex}]`
             : `Original index [${originalIndex}]`}
-      </text>
+        </text>
+      )}
     </g>
   );
 }
@@ -220,6 +222,18 @@ export default function LinkedListVisualization({
       returnEdge: isReturn(source, target, field),
       returnY: lowestNode + 172,
     });
+  // A pending node above the head links down-left across the head's centre, so the
+  // HEAD label moves right to stay clear of that curve.
+  const headUnderPending =
+    Boolean(step.newNode) &&
+    graph.head !== step.newNode &&
+    (step.layout[step.newNode]?.lane ?? 0) < 0 &&
+    step.layout[step.newNode]?.slot === step.layout[graph.head]?.slot;
+  // When HEAD already names the pending node, keep it clear of the "New node" caption.
+  const headOnPending =
+    Boolean(step.newNode) &&
+    graph.head === step.newNode &&
+    (step.layout[step.newNode]?.lane ?? 0) < 0;
   const lastNext = graph.nodes[order.at(-1)]?.next;
   const terminal = !lastNext
     ? "NULL"
@@ -402,7 +416,11 @@ export default function LinkedListVisualization({
                     ? name === "head"
                       ? 38
                       : width - 35
-                    : width / 2
+                    : name === "head" && headUnderPending
+                      ? width - 14
+                      : name === "head" && headOnPending
+                        ? width - 14
+                        : width / 2
                 }
                 marker={`${id}-external`}
               />
