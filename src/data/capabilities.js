@@ -38,6 +38,11 @@ const groups = {
     "floyd-warshall",
     "string-matching",
     "rabin-karp",
+    "zero-one-knapsack",
+    "lcs",
+    "edit-distance",
+    "lis",
+    "kmp",
   ],
 };
 export const capabilities = Object.freeze(

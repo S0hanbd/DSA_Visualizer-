@@ -41,6 +41,13 @@ const exercises = {
   "bellman-ford": "auto d=bellmanFord(3,{{0,1,4},{1,2,-2}},0);assert(d[2]==2);",
   "floyd-warshall":
     "double inf=numeric_limits<double>::infinity();auto d=floydWarshall({{0,3,inf},{inf,0,-1},{inf,inf,0}});assert(d[0][2]==2);",
+  "zero-one-knapsack":
+    "assert(knapsack({1,3,4,5},{1,4,5,7},7)==9);assert(knapsack({10,20,30},{60,100,120},50)==220);assert(knapsack({5},{10},4)==0);",
+  lcs: 'assert(lcs("ABCBDAB","BDCABA")==4);assert(lcs("","A")==0);',
+  "edit-distance":
+    'assert(editDistance("kitten","sitting")==3);assert(editDistance("","abc")==3);assert(editDistance("same","same")==0);',
+  lis: "assert(lis({10,9,2,5,3,7,101,18})==4);assert(lis({})==0);assert(lis({5,5,5})==1);",
+  kmp: 'assert((kmp("AAAA","AA")==vector<int>{0,1,2}));assert((kmp("ABABDABABABC","ABABC")==vector<int>{7}));assert(kmp("AB","C").empty());',
 };
 let verified = 0;
 for (const algorithm of algorithms) {
