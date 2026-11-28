@@ -7,6 +7,7 @@ export default function GraphVisualization({
   step,
   onCanvasClick,
   onNodePositionChange,
+  directed = false,
 }) {
   const containerRef = useRef(null);
 
@@ -88,6 +89,8 @@ export default function GraphVisualization({
   const mstEdges = markers.mstEdges || [];
   const visibleEdges = markers.visibleEdges || [];
   const visited = new Set(markers.visited || []);
+  const openSet = new Set(markers.openSet || []);
+  const nodeLabels = markers.nodeLabels;
   const activeEdge = markers.activeEdge; // { source, target }
   const hideUnused = markers.hideUnused || false;
 
@@ -183,6 +186,18 @@ export default function GraphVisualization({
               className="fill-slate-300 dark:fill-slate-700"
             />
           </pattern>
+          <marker
+            id="edge-arrow"
+            viewBox="0 0 10 10"
+            refX="9"
+            refY="5"
+            markerWidth="7"
+            markerHeight="7"
+            orient="auto-start-reverse"
+            markerUnits="userSpaceOnUse"
+          >
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="rgb(100, 116, 139)" />
+          </marker>
         </defs>
         <rect width="100%" height="100%" fill="url(#dotted-pattern)" />
 
@@ -207,16 +222,23 @@ export default function GraphVisualization({
                 : "rgba(148, 163, 184, 0.4)"; // Slate-400 transparent
 
             const strokeWidth = inPath || isChecking ? 4 : 2;
+            // Directed edges stop at the target circle (radius 22) so the arrowhead stays visible.
+            const dx = tgtNode.x - srcNode.x;
+            const dy = tgtNode.y - srcNode.y;
+            const len = Math.hypot(dx, dy) || 1;
+            const endX = directed ? tgtNode.x - (dx / len) * 24 : tgtNode.x;
+            const endY = directed ? tgtNode.y - (dy / len) * 24 : tgtNode.y;
 
             return (
               <g key={`edge-${idx}`}>
                 <line
                   x1={srcNode.x}
                   y1={srcNode.y}
-                  x2={tgtNode.x}
-                  y2={tgtNode.y}
+                  x2={endX}
+                  y2={endY}
                   stroke={strokeColor}
                   strokeWidth={strokeWidth}
+                  markerEnd={directed ? "url(#edge-arrow)" : undefined}
                   className="transition-colors duration-300"
                 />
                 <rect
@@ -261,6 +283,7 @@ export default function GraphVisualization({
             else if (checkingNode === node.id || updatedNode === node.id)
               bgColor = "fill-purple-700";
             else if (visited.has(node.id)) bgColor = "fill-blue-600";
+            else if (openSet.has(node.id)) bgColor = "fill-indigo-500";
             else bgColor = "fill-slate-600 dark:fill-slate-600";
 
             return (
@@ -309,7 +332,17 @@ export default function GraphVisualization({
                 </text>
 
                 {/* Distance Label below node */}
-                {markers.distances && (
+                {nodeLabels && (
+                  <text
+                    x={0}
+                    y={38}
+                    textAnchor="middle"
+                    className="fill-slate-600 dark:fill-slate-400 text-[11px] font-bold"
+                  >
+                    {nodeLabels[node.id]}
+                  </text>
+                )}
+                {!nodeLabels && markers.distances && (
                   <text
                     x={0}
                     y={36}

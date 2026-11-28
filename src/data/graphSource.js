@@ -101,4 +101,49 @@ vector<Edge> kruskal(int n,vector<Edge> edges) {
     }
     return forest; // @complete
 } // forest.size()==n-1 means connected; otherwise this is a minimum spanning forest.`,
+  "topological-sort": `struct Edge {int from,to; double weight;};
+// Directed graph: edge from->to means "from" must come before "to". Weights are ignored.
+// Returns {order, complete}; complete=false means a cycle left some vertices unprocessed.
+pair<vector<int>,bool> topologicalSort(int n,const vector<Edge>& edges) {
+    vector<vector<int>> adj(n);vector<int> indegree(n,0);
+    for(auto e:edges) {adj[e.from].push_back(e.to);indegree[e.to]++;}
+    queue<int> ready;
+    for(int v=0;v<n;v++)if(indegree[v]==0)ready.push(v); // @start
+    vector<int> order;
+    while(!ready.empty()) {
+        int u=ready.front();ready.pop();order.push_back(u); // @visit
+        for(int v:adj[u]) { // @compare
+            if(--indegree[v]==0)ready.push(v); // @relax
+        }
+    }
+    return {order,order.size()==(size_t)n}; // @complete
+}`,
+  astar:
+    edge +
+    path +
+    `struct Point {double x,y;};
+pair<double,vector<int>> aStar(int n,const vector<Edge>& edges,const vector<Point>& pos,int start,int goal) {
+    for(auto e:edges)if(e.weight<0)throw invalid_argument("A* needs nonnegative weights"); // @invalid
+    auto adj=adjacency(n,edges);
+    double scale=1.0/50; // heuristic cost per layout pixel, lowered so h never overestimates
+    for(auto e:edges) {
+        double d=hypot(pos[e.from].x-pos[e.to].x,pos[e.from].y-pos[e.to].y);
+        if(d>0)scale=min(scale,e.weight/d);
+    }
+    auto h=[&](int v){return scale*hypot(pos[v].x-pos[goal].x,pos[v].y-pos[goal].y);};
+    double inf=numeric_limits<double>::infinity();
+    vector<double> g(n,inf);vector<int> parent(n,-1);vector<bool> open(n,false),closed(n,false);
+    g[start]=0;open[start]=true; // @start
+    while(true) {
+        int u=-1;
+        for(int v=0;v<n;v++)if(open[v] && (u==-1 || g[v]+h(v)<g[u]+h(u)))u=v; // @select
+        if(u==-1)break;
+        if(u==goal)return {g[u],pathTo(start,goal,parent)}; // @path
+        open[u]=false;closed[u]=true; // @visit
+        for(auto [v,w]:adj[u]) { // @compare
+            if(g[u]+w<g[v]) {g[v]=g[u]+w;parent[v]=u;open[v]=true;closed[v]=false;} // @relax
+        }
+    }
+    return {inf,vector<int>{}}; // @complete
+}`,
 };

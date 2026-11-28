@@ -48,6 +48,10 @@ const exercises = {
     'assert(editDistance("kitten","sitting")==3);assert(editDistance("","abc")==3);assert(editDistance("same","same")==0);',
   lis: "assert(lis({10,9,2,5,3,7,101,18})==4);assert(lis({})==0);assert(lis({5,5,5})==1);",
   kmp: 'assert((kmp("AAAA","AA")==vector<int>{0,1,2}));assert((kmp("ABABDABABABC","ABABC")==vector<int>{7}));assert(kmp("AB","C").empty());',
+  "topological-sort":
+    "auto r=topologicalSort(4,{{0,1,1},{0,2,1},{1,3,1},{2,3,1}});assert((r.first==vector<int>{0,1,2,3}));assert(r.second);auto c=topologicalSort(3,{{0,1,1},{1,2,1},{2,1,1}});assert(!c.second);assert((c.first==vector<int>{0}));",
+  astar:
+    "vector<Point> p={{0,0},{100,0},{200,0},{100,100}};auto r=aStar(4,{{0,1,2},{1,2,2},{0,3,3},{3,2,3}},p,0,2);assert(abs(r.first-4)<1e-9);assert((r.second==vector<int>{0,1,2}));auto u=aStar(4,{{0,1,2}},p,0,2);assert(!isfinite(u.first));assert(u.second.empty());",
 };
 let verified = 0;
 for (const algorithm of algorithms) {

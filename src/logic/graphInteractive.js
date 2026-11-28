@@ -657,3 +657,321 @@ export function buildKruskalSteps(nodes, edges) {
     return errorSteps(error);
   }
 }
+
+// Directed acyclic example for Kahn's topological sort (edge A -> B means A before B).
+export const EXAMPLE_DAG = {
+  nodes: [
+    { id: "A", x: 150, y: 300 },
+    { id: "B", x: 350, y: 150 },
+    { id: "C", x: 350, y: 450 },
+    { id: "D", x: 550, y: 150 },
+    { id: "E", x: 550, y: 450 },
+    { id: "F", x: 750, y: 300 },
+  ],
+  edges: [
+    { source: "A", target: "B", weight: 1 },
+    { source: "A", target: "C", weight: 1 },
+    { source: "B", target: "D", weight: 1 },
+    { source: "C", target: "D", weight: 1 },
+    { source: "C", target: "E", weight: 1 },
+    { source: "D", target: "F", weight: 1 },
+    { source: "E", target: "F", weight: 1 },
+  ],
+};
+
+// Same graph plus E -> C, which closes the cycle C -> E -> C.
+export const EXAMPLE_CYCLIC_GRAPH = {
+  nodes: EXAMPLE_DAG.nodes,
+  edges: [...EXAMPLE_DAG.edges, { source: "E", target: "C", weight: 1 }],
+};
+
+// A* example: every weight is at least (pixel distance / 50), so the heuristic is admissible.
+export const EXAMPLE_ASTAR_GRAPH = {
+  nodes: [
+    { id: "A", x: 100, y: 300 },
+    { id: "B", x: 300, y: 150 },
+    { id: "C", x: 300, y: 300 },
+    { id: "D", x: 300, y: 450 },
+    { id: "E", x: 500, y: 150 },
+    { id: "F", x: 500, y: 450 },
+    { id: "G", x: 700, y: 300 },
+  ],
+  edges: [
+    { source: "A", target: "B", weight: 6 },
+    { source: "A", target: "C", weight: 5 },
+    { source: "A", target: "D", weight: 7 },
+    { source: "B", target: "C", weight: 3 },
+    { source: "C", target: "D", weight: 4 },
+    { source: "B", target: "E", weight: 4 },
+    { source: "C", target: "E", weight: 6 },
+    { source: "C", target: "F", weight: 6 },
+    { source: "D", target: "F", weight: 4 },
+    { source: "E", target: "G", weight: 6 },
+    { source: "F", target: "G", weight: 6 },
+  ],
+};
+
+function generateTopologicalSteps(nodes, edges) {
+  const steps = [];
+  const ids = nodes.map((n) => n.id);
+  const adjacency = Object.fromEntries(ids.map((id) => [id, []]));
+  const indegree = Object.fromEntries(ids.map((id) => [id, 0]));
+  for (const e of edges) {
+    adjacency[e.source].push(e.target);
+    indegree[e.target] += 1;
+  }
+  const queue = [];
+  const order = [];
+  const push = (explanation, status, event, extra = {}) => {
+    steps.push({
+      explanation,
+      status,
+      event,
+      markers: structuredClone({
+        directed: true,
+        indegrees: indegree,
+        nodeLabels: Object.fromEntries(
+          ids.map((id) => [id, `in ${indegree[id]}`]),
+        ),
+        queue,
+        order,
+        visited: [...order],
+        openSet: [...queue],
+        ...extra,
+      }),
+    });
+  };
+
+  push(
+    "Count the incoming edges (in-degree) of every node.",
+    "Initialize",
+    "start",
+  );
+  for (const id of ids) if (indegree[id] === 0) queue.push(id);
+  push(
+    queue.length
+      ? `Enqueue every node with in-degree 0: ${queue.join(", ")}.`
+      : "No node has in-degree 0, so the queue starts empty.",
+    "Initialize",
+    "start",
+  );
+
+  while (queue.length) {
+    const current = queue.shift();
+    order.push(current);
+    push(
+      `Dequeue ${current} and append it to the order: ${order.join(" → ")}.`,
+      "Visiting",
+      "visit",
+      { activeNode: current },
+    );
+    for (const next of adjacency[current]) {
+      push(
+        `Remove edge ${current} → ${next}; ${next} has in-degree ${indegree[next]} before the removal.`,
+        "Checking Edge",
+        "compare",
+        {
+          activeNode: current,
+          checkingNode: next,
+          activeEdge: { source: current, target: next },
+        },
+      );
+      indegree[next] -= 1;
+      const ready = indegree[next] === 0;
+      if (ready) queue.push(next);
+      push(
+        ready
+          ? `${next} now has in-degree 0, so enqueue it.`
+          : `${next} now has in-degree ${indegree[next]}; it still waits for other prerequisites.`,
+        "Update",
+        "relax",
+        {
+          activeNode: current,
+          updatedNode: next,
+          activeEdge: { source: current, target: next },
+        },
+      );
+    }
+  }
+
+  if (order.length === nodes.length) {
+    push(`Topological order: ${order.join(" → ")}.`, "Done", "complete", {
+      success: true,
+      outcome: "sorted",
+    });
+    steps.at(-1).outcome = "sorted";
+  } else {
+    const cycleNodes = ids.filter((id) => !order.includes(id));
+    push(
+      `Cycle detected: ${cycleNodes.join(", ")} never reached in-degree 0, so no topological order exists.`,
+      "Failed",
+      "complete",
+      { success: false, outcome: "cycle", cycleNodes },
+    );
+    steps.at(-1).outcome = "cycle";
+  }
+  return steps;
+}
+
+export function buildTopologicalSortSteps(nodes, edges) {
+  try {
+    validateGraph(nodes, edges, { directed: true });
+    return generateTopologicalSteps(nodes, edges);
+  } catch (error) {
+    return errorSteps(error);
+  }
+}
+
+/** Heuristic scale (cost per layout pixel): 1/50, lowered if any edge would make h overestimate. */
+export function computeAStarScale(nodes, edges) {
+  const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+  let scale = 1 / 50;
+  for (const e of edges) {
+    const a = byId[e.source];
+    const b = byId[e.target];
+    const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (d > 0) scale = Math.min(scale, e.weight / d);
+  }
+  return scale;
+}
+
+function generateAStarSteps(nodes, edges, startId, endId) {
+  const steps = [];
+  const ids = nodes.map((n) => n.id);
+  const byId = Object.fromEntries(nodes.map((n) => [n.id, n]));
+  const scale = computeAStarScale(nodes, edges);
+  const h = Object.fromEntries(
+    ids.map((id) => [
+      id,
+      scale *
+        Math.hypot(byId[id].x - byId[endId].x, byId[id].y - byId[endId].y),
+    ]),
+  );
+  const graph = Object.fromEntries(ids.map((id) => [id, []]));
+  for (const e of edges) {
+    graph[e.source].push({ target: e.target, weight: e.weight });
+    graph[e.target].push({ target: e.source, weight: e.weight });
+  }
+  const g = Object.fromEntries(ids.map((id) => [id, Infinity]));
+  const parents = Object.fromEntries(ids.map((id) => [id, null]));
+  const open = [];
+  const closed = [];
+  const f = (id) => g[id] + h[id];
+  const fmt = (v) => (Number.isInteger(v) ? String(v) : v.toFixed(1));
+  const push = (explanation, status, event, extra = {}) => {
+    const fValues = Object.fromEntries(ids.map((id) => [id, f(id)]));
+    steps.push({
+      explanation,
+      status,
+      event,
+      markers: structuredClone({
+        distances: g,
+        parents,
+        g,
+        h,
+        f: fValues,
+        open,
+        closed,
+        openSet: [...open],
+        visited: [...closed],
+        heuristicScale: scale,
+        nodeLabels: Object.fromEntries(
+          ids.map((id) => [
+            id,
+            Number.isFinite(g[id])
+              ? `${fmt(g[id])}+${fmt(h[id])}=${fmt(fValues[id])}`
+              : `h ${fmt(h[id])}`,
+          ]),
+        ),
+        ...extra,
+      }),
+    });
+  };
+
+  g[startId] = 0;
+  open.push(startId);
+  push(
+    `Start A* from ${startId} toward ${endId}. h(n) = ${scale.toFixed(3)} × straight-line distance to ${endId}; open = {${startId}}.`,
+    "Initialize",
+    "start",
+    { activeNode: startId },
+  );
+
+  while (open.length) {
+    let current = open[0];
+    for (const id of open) {
+      const better =
+        f(id) < f(current) - 1e-9 ||
+        (Math.abs(f(id) - f(current)) <= 1e-9 && h[id] < h[current]);
+      if (better) current = id;
+    }
+    if (current === endId) {
+      const path = [];
+      const seen = new Set();
+      for (let c = endId; c !== null && !seen.has(c); c = parents[c]) {
+        seen.add(c);
+        path.unshift(c);
+      }
+      push(
+        `Selected goal ${endId} (f = ${fmt(f(current))}). Shortest path: ${path.join(" → ")} with cost ${g[endId]}.`,
+        "Path Found",
+        "path",
+        { activeNode: endId, path, success: true, outcome: "path" },
+      );
+      steps.at(-1).outcome = "path";
+      return steps;
+    }
+    push(
+      `Select ${current} from the open set: lowest f = g + h = ${fmt(g[current])} + ${fmt(h[current])} = ${fmt(f(current))}.`,
+      "Visiting",
+      "select",
+      { activeNode: current },
+    );
+    open.splice(open.indexOf(current), 1);
+    if (!closed.includes(current)) closed.push(current);
+    push(`Move ${current} to the closed set.`, "Visiting", "visit", {
+      activeNode: current,
+    });
+    for (const { target, weight } of graph[current]) {
+      const tentative = g[current] + weight;
+      const edgeMarker = { source: current, target };
+      if (tentative < g[target]) {
+        g[target] = tentative;
+        parents[target] = current;
+        const reopened = closed.indexOf(target);
+        if (reopened >= 0) closed.splice(reopened, 1);
+        if (!open.includes(target)) open.push(target);
+        push(
+          `Update ${target}: g = ${fmt(g[current])} + ${weight} = ${fmt(tentative)}, f = ${fmt(f(target))}. ${target} is in the open set.`,
+          "Update Distance",
+          "relax",
+          { activeNode: current, updatedNode: target, activeEdge: edgeMarker },
+        );
+      } else {
+        push(
+          `Neighbor ${target}: ${fmt(tentative)} is not better than its g of ${fmt(g[target])}; skip.`,
+          "Checking Edge",
+          "compare",
+          { activeNode: current, checkingNode: target, activeEdge: edgeMarker },
+        );
+      }
+    }
+  }
+  push(
+    `The open set is empty: no path exists from ${startId} to ${endId}.`,
+    "Failed",
+    "complete",
+    { success: false, outcome: "no-path" },
+  );
+  steps.at(-1).outcome = "no-path";
+  return steps;
+}
+
+export function buildAStarSteps(nodes, edges, startId, endId) {
+  try {
+    validateGraph(nodes, edges, { startId, endId, nonnegative: true });
+    return generateAStarSteps(nodes, edges, startId, endId);
+  } catch (error) {
+    return errorSteps(error);
+  }
+}

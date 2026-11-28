@@ -28,7 +28,15 @@ const groups = {
     "tree-traversal",
     "max-heap",
   ],
-  graph: ["dijkstra", "bfs", "dfs", "prim", "kruskal"],
+  graph: [
+    "dijkstra",
+    "bfs",
+    "dfs",
+    "prim",
+    "kruskal",
+    "topological-sort",
+    "astar",
+  ],
   queens: ["n-queens"],
   coloring: ["graph-coloring"],
   advanced: [

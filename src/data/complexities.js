@@ -354,4 +354,20 @@ export const complexityBySlug = Object.freeze({
     "n = text length; m = pattern length; r = number of returned matches.",
     "Linear-time string matching with a failure table",
   ),
+  "topological-sort": profile(
+    "O(V + E)",
+    "O(V + E)",
+    "Counting in-degrees touches every edge once. Each node is enqueued and dequeued at most once, and each edge is removed once when its source is processed.",
+    "Adjacency lists hold O(V + E) entries; in-degree counts, the queue and the output order need O(V) more.",
+    "V = vertices; E = directed edges. A cycle leaves some vertices unprocessed.",
+    "Kahn's algorithm with cycle detection",
+  ),
+  astar: profile(
+    "O(V² + E)",
+    "O(V + E)",
+    "This linear-scan version selects the open node with the lowest f by scanning up to V nodes, for up to V expansions. Relaxing each undirected edge adds O(E). With a binary heap the bound is O((V + E) log V).",
+    "Adjacency lists occupy O(V + E); g-costs, parents and open/closed flags use O(V). A consistent heuristic means a node is expanded once.",
+    "V = vertices; E = edges; weights must be nonnegative. The heuristic never overestimates.",
+    "Linear-scan A* with Euclidean heuristic",
+  ),
 });
