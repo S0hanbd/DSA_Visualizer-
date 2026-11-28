@@ -449,6 +449,374 @@ function matchBuilder(input, rolling) {
 export const buildStringMatching = (input) => matchBuilder(input, false);
 export const buildRabinKarp = (input) => matchBuilder(input, true);
 
+const dpGrid = (rows, cols, fill = null) =>
+  Array.from({ length: rows }, () => Array(cols).fill(fill));
+const dpView = (rowLabels, colLabels, table, extra = {}) => ({
+  kind: "dp",
+  rowLabels,
+  colLabels,
+  table,
+  active: null,
+  deps: [],
+  path: [],
+  ...extra,
+});
+function dpText(value, name) {
+  if (typeof value !== "string" || value.length > 20)
+    throw new Error(`${name} must be a string of at most 20 characters.`);
+  if ([...value].some((c) => c.charCodeAt(0) < 32 || c.charCodeAt(0) > 126))
+    throw new Error(`${name} must use printable ASCII characters.`);
+  return value;
+}
+
+/** 0/1 knapsack over an (items + 1) x (capacity + 1) table. */
+export function buildZeroOneKnapsack(input) {
+  requireInput(input);
+  const capacity = finite(input.capacity, "Capacity", 0, 20);
+  if (!Number.isInteger(capacity))
+    throw new Error("Capacity must be a whole number from 0 to 20.");
+  const items = records(input.items).map((item) => {
+    const weight = finite(item.weight, "Weight", 1, 20),
+      value = finite(item.value, "Value");
+    if (!Number.isInteger(weight))
+      throw new Error("Weight must be a whole number from 1 to 20.");
+    return { ...item, weight, value };
+  });
+  const n = items.length,
+    { steps, add } = recorder();
+  const table = dpGrid(n + 1, capacity + 1);
+  for (let c = 0; c <= capacity; c++) table[0][c] = 0;
+  for (let i = 1; i <= n; i++) table[i][0] = 0;
+  const rowLabels = [
+    "none",
+    ...items.map((it) => `${it.id} (w${it.weight}, v${it.value})`),
+  ];
+  const colLabels = Array.from({ length: capacity + 1 }, (_, c) => String(c));
+  const view = (extra) =>
+    dpView(rowLabels, colLabels, table, { corner: "item / capacity", ...extra });
+  let cells = 0;
+  add(
+    "start",
+    "Row i, column c holds the best value using the first i items with capacity c. Row 0 and column 0 are 0.",
+    view(),
+    { cells },
+  );
+  for (let i = 1; i <= n; i++)
+    for (let c = 1; c <= capacity; c++) {
+      const { weight, value, id } = items[i - 1];
+      cells++;
+      if (weight > c) {
+        table[i][c] = table[i - 1][c];
+        add(
+          "skip",
+          `${id} (weight ${weight}) does not fit in capacity ${c}; copy ${table[i - 1][c]} from above.`,
+          view({ active: [i, c], deps: [[i - 1, c]] }),
+          { cells },
+        );
+      } else {
+        const without = table[i - 1][c],
+          withItem = table[i - 1][c - weight] + value;
+        table[i][c] = Math.max(without, withItem);
+        add(
+          "take",
+          `Capacity ${c}: skip ${id} = ${without}, take ${id} = ${table[i - 1][c - weight]} + ${value} = ${withItem}; keep ${table[i][c]}.`,
+          view({
+            active: [i, c],
+            deps: [
+              [i - 1, c],
+              [i - 1, c - weight],
+            ],
+          }),
+          { cells },
+        );
+      }
+    }
+  const selected = [],
+    path = [];
+  for (let i = n, c = capacity; i >= 1; i--) {
+    path.push([i, c]);
+    if (table[i][c] !== table[i - 1][c]) {
+      selected.unshift(items[i - 1].id);
+      c -= items[i - 1].weight;
+    }
+  }
+  const best = table[n][capacity];
+  const result = view({ path, best, selected });
+  add(
+    "complete",
+    `Best value ${best}${selected.length ? ` using ${selected.join(", ")}` : ""}. Highlighted cells trace the chosen items.`,
+    result,
+    { cells },
+  );
+  return { steps, result: structuredClone(result) };
+}
+
+function buildStringDp(input, kind) {
+  requireInput(input);
+  const a = dpText(input.a, "String a"),
+    b = dpText(input.b, "String b"),
+    n = a.length,
+    m = b.length,
+    edit = kind === "edit",
+    { steps, add } = recorder();
+  const table = dpGrid(n + 1, m + 1);
+  const rowLabels = ["ε", ...a],
+    colLabels = ["ε", ...b];
+  for (let i = 0; i <= n; i++) table[i][0] = edit ? i : 0;
+  for (let j = 0; j <= m; j++) table[0][j] = edit ? j : 0;
+  const view = (extra) =>
+    dpView(rowLabels, colLabels, table, { corner: "a / b", ...extra });
+  let cells = 0;
+  add(
+    "start",
+    edit
+      ? "Cell (i, j) is the edit distance between the first i characters of a and the first j of b. The first row and column are pure insertions or deletions."
+      : "Cell (i, j) is the LCS length of the first i characters of a and the first j of b. The first row and column are 0.",
+    view(),
+    { cells },
+  );
+  for (let i = 1; i <= n; i++)
+    for (let j = 1; j <= m; j++) {
+      cells++;
+      if (a[i - 1] === b[j - 1]) {
+        table[i][j] = edit ? table[i - 1][j - 1] : table[i - 1][j - 1] + 1;
+        add(
+          "match",
+          `a[${i - 1}] = b[${j - 1}] = "${a[i - 1]}"; ${edit ? "no edit needed, copy" : "extend"} the diagonal value ${table[i - 1][j - 1]}.`,
+          view({ active: [i, j], deps: [[i - 1, j - 1]] }),
+          { cells },
+        );
+      } else if (edit) {
+        const up = table[i - 1][j],
+          left = table[i][j - 1],
+          diagonal = table[i - 1][j - 1];
+        table[i][j] = 1 + Math.min(up, left, diagonal);
+        add(
+          "edit",
+          `"${a[i - 1]}" ≠ "${b[j - 1]}"; 1 + min(delete ${up}, insert ${left}, replace ${diagonal}) = ${table[i][j]}.`,
+          view({
+            active: [i, j],
+            deps: [
+              [i - 1, j],
+              [i, j - 1],
+              [i - 1, j - 1],
+            ],
+          }),
+          { cells },
+        );
+      } else {
+        table[i][j] = Math.max(table[i - 1][j], table[i][j - 1]);
+        add(
+          "skip",
+          `"${a[i - 1]}" ≠ "${b[j - 1]}"; take the larger of above (${table[i - 1][j]}) and left (${table[i][j - 1]}).`,
+          view({
+            active: [i, j],
+            deps: [
+              [i - 1, j],
+              [i, j - 1],
+            ],
+          }),
+          { cells },
+        );
+      }
+    }
+  const path = [[n, m]];
+  let subsequence = "";
+  for (let i = n, j = m; i > 0 || j > 0; ) {
+    if (i > 0 && j > 0 && a[i - 1] === b[j - 1]) {
+      subsequence = a[i - 1] + subsequence;
+      i--;
+      j--;
+    } else if (edit) {
+      if (i > 0 && j > 0 && table[i][j] === table[i - 1][j - 1] + 1) {
+        i--;
+        j--;
+      } else if (i > 0 && table[i][j] === table[i - 1][j] + 1) i--;
+      else j--;
+    } else if (j === 0 || (i > 0 && table[i - 1][j] >= table[i][j - 1])) i--;
+    else j--;
+    path.push([i, j]);
+  }
+  const value = table[n][m];
+  const result = view({
+    path,
+    ...(edit ? { distance: value } : { length: value, subsequence }),
+  });
+  add(
+    "complete",
+    edit
+      ? `Edit distance is ${value}. Highlighted cells trace one optimal edit script.`
+      : `LCS length is ${value}${subsequence ? ` ("${subsequence}")` : ""}. Highlighted cells trace one optimal subsequence.`,
+    result,
+    { cells },
+  );
+  return { steps, result: structuredClone(result) };
+}
+export const buildLCS = (input) => buildStringDp(input, "lcs");
+export const buildEditDistance = (input) => buildStringDp(input, "edit");
+
+/** Quadratic O(n^2) longest strictly increasing subsequence. */
+export function buildLIS(input) {
+  requireInput(input);
+  const values = input.values;
+  if (
+    !Array.isArray(values) ||
+    values.length > 20 ||
+    values.some((v) => !Number.isInteger(v) || Math.abs(v) > LIMITS.value)
+  )
+    throw new Error(
+      `Values must be at most 20 integers between -${LIMITS.value} and ${LIMITS.value}.`,
+    );
+  const n = values.length,
+    dp = Array(n).fill(1),
+    parent = Array(n).fill(-1),
+    { steps, add } = recorder();
+  let comparisons = 0;
+  const state = (extra) => ({
+    values,
+    dp,
+    parent,
+    active: null,
+    compared: null,
+    path: [],
+    ...extra,
+  });
+  add(
+    "start",
+    "dp[i] is the length of the longest increasing subsequence ending at index i. Every element alone has length 1.",
+    state(),
+    { comparisons },
+  );
+  for (let i = 0; i < n; i++)
+    for (let j = 0; j < i; j++) {
+      comparisons++;
+      const smaller = values[j] < values[i];
+      if (smaller && dp[j] + 1 > dp[i]) {
+        dp[i] = dp[j] + 1;
+        parent[i] = j;
+        add(
+          "extend",
+          `${values[j]} < ${values[i]}: extend the sequence ending at index ${j}; dp[${i}] = ${dp[i]}.`,
+          state({ active: i, compared: j }),
+          { comparisons },
+        );
+      } else
+        add(
+          "compare",
+          smaller
+            ? `${values[j]} < ${values[i]}, but dp[${j}] + 1 does not beat dp[${i}] = ${dp[i]}.`
+            : `${values[j]} is not smaller than ${values[i]}; it cannot precede it.`,
+          state({ active: i, compared: j }),
+          { comparisons },
+        );
+    }
+  let end = -1;
+  for (let i = 0; i < n; i++) if (end < 0 || dp[i] > dp[end]) end = i;
+  const path = [];
+  for (let i = end; i >= 0; i = parent[i]) path.unshift(i);
+  const length = n ? dp[end] : 0,
+    sequence = path.map((i) => values[i]);
+  const result = state({ path, length, sequence });
+  add(
+    "complete",
+    `Longest increasing subsequence has length ${length}${length ? `: [${sequence.join(", ")}]` : ""}.`,
+    result,
+    { comparisons },
+  );
+  return { steps, result: structuredClone(result) };
+}
+
+/** Knuth-Morris-Pratt: failure (LPS) table, then a text scan that never moves backwards. */
+export function buildKMP(input) {
+  const { text, pattern } = strings(input),
+    n = text.length,
+    m = pattern.length,
+    matches = [],
+    lps = Array(m).fill(null),
+    { steps, add } = recorder();
+  let comparisons = 0;
+  const state = (extra) => ({
+    text,
+    pattern,
+    matches,
+    lps,
+    start: 0,
+    length: m,
+    phase: "search",
+    active: null,
+    ...extra,
+  });
+  add(
+    "start",
+    "KMP first builds the LPS table: for each pattern prefix, the longest proper prefix that is also a suffix. It then scans the text without moving backwards.",
+    state({ phase: "lps", length: 0 }),
+  );
+  if (m === 0) {
+    for (let i = 0; i <= n; i++) {
+      matches.push(i);
+      add("match", `Empty pattern matches boundary ${i}.`, state({ start: i }), {
+        comparisons,
+      });
+    }
+  } else {
+    lps[0] = 0;
+    for (let i = 1, k = 0; i < m; i++) {
+      while (k > 0 && pattern[i] !== pattern[k]) k = lps[k - 1];
+      if (pattern[i] === pattern[k]) k++;
+      lps[i] = k;
+      add(
+        "lps",
+        `lps[${i}] = ${k}: the prefix "${pattern.slice(0, i + 1)}" has a border of length ${k}.`,
+        state({ phase: "lps", length: 0, active: [null, i] }),
+        { comparisons },
+      );
+    }
+    for (let i = 0, j = 0; i < n; i++) {
+      for (;;) {
+        comparisons++;
+        const equal = text[i] === pattern[j];
+        add(
+          "compare",
+          `Compare text[${i}] "${text[i]}" with pattern[${j}] "${pattern[j]}": ${equal ? "equal" : "different"}.`,
+          state({ start: i - j, active: [i, j] }),
+          { comparisons },
+        );
+        if (equal) {
+          j++;
+          break;
+        }
+        if (j === 0) break;
+        const next = lps[j - 1];
+        add(
+          "fallback",
+          `Mismatch after ${j} matched characters; fall back to lps[${j - 1}] = ${next} instead of re-reading the text.`,
+          state({ start: i - next, active: [i, next] }),
+          { comparisons },
+        );
+        j = next;
+      }
+      if (j === m) {
+        matches.push(i - m + 1);
+        add(
+          "match",
+          `Full match at index ${i - m + 1}; continue from lps[${m - 1}] = ${lps[m - 1]} to allow overlaps.`,
+          state({ start: i - m + 1, active: [i, m - 1] }),
+          { comparisons },
+        );
+        j = lps[m - 1];
+      }
+    }
+  }
+  const result = state({ comparisons, start: 0, length: 0 });
+  add(
+    "complete",
+    `Complete: ${matches.length} matches at [${matches.join(", ")}].`,
+    result,
+    { comparisons },
+  );
+  return { steps, result: structuredClone(result) };
+}
+
 export const advancedBuilders = {
   "fractional-knapsack": buildFractionalKnapsack,
   "job-scheduling": buildJobScheduling,
@@ -456,6 +824,11 @@ export const advancedBuilders = {
   "floyd-warshall": buildFloydWarshall,
   "string-matching": buildStringMatching,
   "rabin-karp": buildRabinKarp,
+  "zero-one-knapsack": buildZeroOneKnapsack,
+  lcs: buildLCS,
+  "edit-distance": buildEditDistance,
+  lis: buildLIS,
+  kmp: buildKMP,
 };
 export const advancedExamples = {
   "fractional-knapsack": {
@@ -493,4 +866,17 @@ export const advancedExamples = {
   },
   "string-matching": { text: "ABABABA", pattern: "ABA" },
   "rabin-karp": { text: "ABABABA", pattern: "ABA" },
+  "zero-one-knapsack": {
+    capacity: 7,
+    items: [
+      { id: "A", weight: 1, value: 1 },
+      { id: "B", weight: 3, value: 4 },
+      { id: "C", weight: 4, value: 5 },
+      { id: "D", weight: 5, value: 7 },
+    ],
+  },
+  lcs: { a: "ABCBDAB", b: "BDCABA" },
+  "edit-distance": { a: "kitten", b: "sitting" },
+  lis: { values: [10, 9, 2, 5, 3, 7, 101, 18] },
+  kmp: { text: "ABABDABABABC", pattern: "ABABC" },
 };

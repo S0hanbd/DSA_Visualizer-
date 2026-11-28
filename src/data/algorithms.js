@@ -57,7 +57,17 @@ export const categories = [
     path: "/greedy",
     algorithms: ["fractional-knapsack", "job-scheduling"],
   },
-  { name: "Dynamic Programming", path: "/dp", algorithms: ["floyd-warshall"] },
+  {
+    name: "Dynamic Programming",
+    path: "/dp",
+    algorithms: [
+      "floyd-warshall",
+      "zero-one-knapsack",
+      "lcs",
+      "edit-distance",
+      "lis",
+    ],
+  },
   {
     name: "Backtracking",
     path: "/backtracking",
@@ -66,7 +76,7 @@ export const categories = [
   {
     name: "String Matching",
     path: "/string-matching",
-    algorithms: ["string-matching", "rabin-karp"],
+    algorithms: ["string-matching", "rabin-karp", "kmp"],
   },
 ];
 
@@ -733,6 +743,46 @@ export const algorithms = [
     category: "String Matching",
     description:
       "Uses a rolling hash and character verification to find every occurrence of one ASCII pattern, including overlaps.",
+    comingSoon: false,
+  }),
+  makeAlgorithm({
+    slug: "zero-one-knapsack",
+    title: "0/1 Knapsack",
+    category: "Dynamic Programming",
+    description:
+      "Chooses whole items to maximize value within a weight limit by filling a table of best values for every item prefix and capacity.",
+    comingSoon: false,
+  }),
+  makeAlgorithm({
+    slug: "lcs",
+    title: "Longest Common Subsequence",
+    category: "Dynamic Programming",
+    description:
+      "Finds the longest sequence of characters appearing in the same order in two strings, using a table of prefix results.",
+    comingSoon: false,
+  }),
+  makeAlgorithm({
+    slug: "edit-distance",
+    title: "Edit Distance (Levenshtein)",
+    category: "Dynamic Programming",
+    description:
+      "Counts the fewest single-character insertions, deletions and replacements needed to turn one string into another.",
+    comingSoon: false,
+  }),
+  makeAlgorithm({
+    slug: "lis",
+    title: "Longest Increasing Subsequence",
+    category: "Dynamic Programming",
+    description:
+      "Finds the longest strictly increasing subsequence with the quadratic DP that extends the best chain ending before each element.",
+    comingSoon: false,
+  }),
+  makeAlgorithm({
+    slug: "kmp",
+    title: "Knuth-Morris-Pratt (KMP)",
+    category: "String Matching",
+    description:
+      "Finds every occurrence of a pattern, including overlaps, by precomputing a failure (LPS) table so the text is never re-read.",
     comingSoon: false,
   }),
 ];

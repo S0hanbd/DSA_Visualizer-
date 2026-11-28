@@ -309,6 +309,59 @@ const rabin = `vector<int> rabinKarp(const string& text,const string& pattern) {
     return matches; // @complete
 }`;
 
+const knapsack01 = `int knapsack(const vector<int>& w,const vector<int>& v,int cap) {
+    int n=w.size();vector<vector<int>> dp(n+1,vector<int>(cap+1,0)); // @start
+    for(int i=1;i<=n;i++)for(int c=1;c<=cap;c++) {
+        if(w[i-1]>c) {dp[i][c]=dp[i-1][c];continue;} // @skip
+        dp[i][c]=max(dp[i-1][c],dp[i-1][c-w[i-1]]+v[i-1]); // @take
+    }
+    return dp[n][cap]; // @complete
+}`;
+const lcsSource = `int lcs(const string& a,const string& b) {
+    int n=a.size(),m=b.size();vector<vector<int>> dp(n+1,vector<int>(m+1,0)); // @start
+    for(int i=1;i<=n;i++)for(int j=1;j<=m;j++) {
+        if(a[i-1]==b[j-1]) dp[i][j]=dp[i-1][j-1]+1; // @match
+        else dp[i][j]=max(dp[i-1][j],dp[i][j-1]); // @skip
+    }
+    return dp[n][m]; // @complete
+}`;
+const editSource = `int editDistance(const string& a,const string& b) {
+    int n=a.size(),m=b.size();vector<vector<int>> dp(n+1,vector<int>(m+1,0));
+    for(int i=0;i<=n;i++)dp[i][0]=i;
+    for(int j=0;j<=m;j++)dp[0][j]=j; // @start
+    for(int i=1;i<=n;i++)for(int j=1;j<=m;j++) {
+        if(a[i-1]==b[j-1]) dp[i][j]=dp[i-1][j-1]; // @match
+        else dp[i][j]=1+min({dp[i-1][j],dp[i][j-1],dp[i-1][j-1]}); // @edit
+    }
+    return dp[n][m]; // @complete
+}`;
+const lisSource = `int lis(const vector<int>& a) {
+    int n=a.size(),best=0;vector<int> dp(n,1); // @start
+    for(int i=0;i<n;i++) {
+        for(int j=0;j<i;j++) {
+            if(a[j]<a[i] && dp[j]+1>dp[i]) dp[i]=dp[j]+1; // @extend
+            else continue; // @compare
+        }
+        best=max(best,dp[i]);
+    }
+    return best; // @complete
+}`;
+const kmpSource = `vector<int> kmp(const string& text,const string& pattern) {
+    int n=text.size(),m=pattern.size();vector<int> matches,lps(m,0); // @start
+    if(m==0) {for(int i=0;i<=n;i++)matches.push_back(i);return matches;}
+    for(int i=1,k=0;i<m;i++) {
+        while(k>0 && pattern[i]!=pattern[k]) k=lps[k-1];
+        if(pattern[i]==pattern[k]) k++;
+        lps[i]=k; // @lps
+    }
+    for(int i=0,j=0;i<n;i++) {
+        while(j>0 && text[i]!=pattern[j]) j=lps[j-1]; // @fallback
+        if(text[i]==pattern[j]) j++; // @compare
+        if(j==m) {matches.push_back(i-m+1);j=lps[j-1];} // @match
+    }
+    return matches; // @complete
+}`;
+
 export const sourceOverrides = {
   ...graphSources,
   "bubble-sort": `void bubbleSort(int arr[],int n) {
@@ -364,6 +417,11 @@ void quickSort(int arr[], int low, int high) {
   "floyd-warshall": floyd,
   "string-matching": naive,
   "rabin-karp": rabin,
+  "zero-one-knapsack": knapsack01,
+  lcs: lcsSource,
+  "edit-distance": editSource,
+  lis: lisSource,
+  kmp: kmpSource,
 };
 
 // Legacy source snippets are mapped centrally by statement, never by scattered line numbers.
