@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  cellSize,
   cellsPerLine,
   findDemoStep,
   patternCellState,
@@ -102,4 +103,12 @@ test("a confirmed match marks the whole window done", () => {
   assert.equal(textCellState(s, 11), "done");
   assert.equal(textCellState(s, 6), "plain");
   assert.equal(patternCellState(s, 4), "done");
+});
+
+test("cellSize shrinks toward 28px before the row wraps", () => {
+  assert.equal(cellSize(null, 12), 36);
+  assert.equal(cellSize(1000, 12), 36);
+  assert.equal(cellSize(480, 12), 34);
+  assert.equal(cellSize(200, 12), 28);
+  assert.equal(cellsPerLine(480, cellSize(480, 12)), 12);
 });

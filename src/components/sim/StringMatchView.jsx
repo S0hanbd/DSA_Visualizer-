@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import Legend from "./Legend.jsx";
 import {
+  cellSize,
   cellsPerLine,
   patternCellState,
   splitLines,
@@ -91,7 +92,7 @@ function Panel({ state }) {
   }, []);
   const n = state.text.length,
     m = state.pattern.length,
-    size = width !== null && width < 300 ? 28 : 36,
+    size = cellSize(width, n, GAP),
     step = size + GAP,
     perLine = width === null ? Math.max(1, n) : cellsPerLine(width, size, GAP),
     lines = splitLines(n, m, state.start, perLine);

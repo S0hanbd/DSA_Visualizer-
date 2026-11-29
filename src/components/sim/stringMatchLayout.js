@@ -1,5 +1,11 @@
 // Pure helpers for StringMatchView: line splitting, cell states, default demo step.
 
+/** Cell size that fits all `n` cells on one line, between 28 and 36px; wrapping only starts at 28px. */
+export const cellSize = (width, n, gap = 6, min = 28, max = 36) =>
+  width === null || n < 1
+    ? max
+    : Math.max(min, Math.min(max, Math.floor((width + gap) / n - gap)));
+
 /** Cells per line for a container `width` px wide (cells never go below 28px). */
 export const cellsPerLine = (width, cell = 36, gap = 6) =>
   Math.max(1, Math.floor((width + gap) / (cell + gap)));
