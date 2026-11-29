@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-const Viewer = lazy(() => import("./CodeViewerContent.jsx"));
+const Viewer = lazy(() => import("./sim/CodePanel.jsx"));
 export default function CodeViewer(props) {
   return (
     <Suspense

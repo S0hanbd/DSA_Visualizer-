@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import SyntaxHighlighter from "react-syntax-highlighter/dist/esm/prism-light";
 import cpp from "react-syntax-highlighter/dist/esm/languages/prism/cpp";
 import javascript from "react-syntax-highlighter/dist/esm/languages/prism/javascript";
@@ -5,8 +6,8 @@ SyntaxHighlighter.registerLanguage("cpp", cpp);
 SyntaxHighlighter.registerLanguage("javascript", javascript);
 import oneLight from "react-syntax-highlighter/dist/esm/styles/prism/one-light";
 import oneDark from "react-syntax-highlighter/dist/esm/styles/prism/one-dark";
-import { useTheme } from "../hooks/useTheme.jsx";
-import { highlightedLine } from "../data/educationalCode.js";
+import { useTheme } from "../../hooks/useTheme.jsx";
+import { highlightedLine } from "../../data/educationalCode.js";
 
 function accessibleTheme(base, dark) {
   const palette = dark
@@ -59,7 +60,7 @@ function accessibleTheme(base, dark) {
 const accessibleLight = accessibleTheme(oneLight, false);
 const accessibleDark = accessibleTheme(oneDark, true);
 
-export default function CodeViewer({
+export default function CodePanel({
   code,
   activeLine,
   language = "cpp",
@@ -70,6 +71,7 @@ export default function CodeViewer({
   wrapLongLines = false,
 }) {
   const { theme } = useTheme();
+  const scroller = useRef(null);
   const source = algorithm
     ? highlightedLine(algorithm, step ?? {}, mode)
     : null;
@@ -83,6 +85,25 @@ export default function CodeViewer({
   const title = isJS ? "JavaScript Source Code" : "C++ Source Code";
   const badge = isJS ? "JavaScript" : "C++";
   const highlightLang = isJS ? "javascript" : "cpp";
+
+  // Scroll only the panel (never the page) so the active line stays visible.
+  useEffect(() => {
+    const box = scroller.current;
+    const line = box?.querySelector(".syntax-line-active");
+    if (!box || !line) return;
+    const reduce = window.matchMedia?.(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    const top =
+      line.getBoundingClientRect().top -
+      box.getBoundingClientRect().top +
+      box.scrollTop -
+      box.clientHeight / 2;
+    box.scrollTo({
+      top: Math.max(0, top),
+      behavior: reduce ? "auto" : "smooth",
+    });
+  }, [activeLine, code]);
 
   return (
     <section className="neo-panel min-w-0 overflow-hidden">
@@ -100,6 +121,7 @@ export default function CodeViewer({
         </p>
       )}
       <div
+        ref={scroller}
         className="max-h-[520px] overflow-auto p-2"
         tabIndex="0"
         aria-label="Source code"
@@ -117,6 +139,7 @@ export default function CodeViewer({
             borderRadius: 22,
             background: "transparent",
             fontSize: "0.86rem",
+            fontFamily: "var(--sim-font-code, ui-monospace, monospace)",
           }}
           lineProps={(lineNumber) => ({
             className: `syntax-line ${lineNumber === activeLine ? "syntax-line-active" : ""}`,
