@@ -203,7 +203,8 @@ export default function GraphVisualization({
   return (
     <div
       ref={containerRef}
-      className="w-full h-[600px] relative overflow-hidden bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 shadow-inner cursor-grab active:cursor-grabbing"
+      className="w-full h-[600px] relative overflow-hidden rounded-xl border shadow-inner cursor-grab active:cursor-grabbing"
+      style={{ background: "var(--sim-grid)", borderColor: "var(--sim-rule)" }}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
       onPointerUp={handlePointerUp}
@@ -219,12 +220,7 @@ export default function GraphVisualization({
             patternUnits="userSpaceOnUse"
             patternTransform={`translate(${pan.x % 20}, ${pan.y % 20}) scale(${scale})`}
           >
-            <circle
-              cx="10"
-              cy="10"
-              r="1"
-              className="fill-slate-300 dark:fill-slate-700"
-            />
+            <circle cx="10" cy="10" r="1" style={{ fill: "var(--sim-rule)" }} />
           </pattern>
           <marker
             id="edge-arrow"
@@ -236,7 +232,10 @@ export default function GraphVisualization({
             orient="auto-start-reverse"
             markerUnits="userSpaceOnUse"
           >
-            <path d="M 0 0 L 10 5 L 0 10 z" fill="rgb(100, 116, 139)" />
+            <path
+              d="M 0 0 L 10 5 L 0 10 z"
+              style={{ fill: "var(--sim-ink-muted)" }}
+            />
           </marker>
         </defs>
         <rect width="100%" height="100%" fill="url(#dotted-pattern)" />
@@ -256,11 +255,12 @@ export default function GraphVisualization({
             if (hideUnused && !inPath && !isChecking && !isVisible) return null;
 
             const strokeColor = inPath
-              ? "rgb(16, 185, 129)" // Emerald-500
+              ? "var(--sim-done)"
               : isChecking
-                ? "rgb(59, 130, 246)" // Blue-500
-                : "rgba(148, 163, 184, 0.4)"; // Slate-400 transparent
+                ? "var(--sim-looking)"
+                : "var(--sim-rule)";
 
+            // Second cue besides color: marked edges are thick, and the edge being checked is dashed.
             const strokeWidth = inPath || isChecking ? 4 : 2;
             // Directed edges stop at the target circle (radius 22) so the arrowhead stays visible.
             const dx = tgtNode.x - srcNode.x;
@@ -278,6 +278,7 @@ export default function GraphVisualization({
                   y2={endY}
                   stroke={strokeColor}
                   strokeWidth={strokeWidth}
+                  strokeDasharray={isChecking && !inPath ? "6 4" : undefined}
                   markerEnd={directed ? "url(#edge-arrow)" : undefined}
                   className="transition-colors duration-300"
                 />
@@ -287,25 +288,22 @@ export default function GraphVisualization({
                   width="24"
                   height="20"
                   rx="4"
-                  className={`fill-white dark:fill-slate-900 border ${
-                    inPath
-                      ? "border-emerald-500"
+                  strokeWidth={inPath || isChecking ? 2 : 1}
+                  style={{
+                    fill: "var(--sim-paper)",
+                    stroke: inPath
+                      ? "var(--sim-done)"
                       : isChecking
-                        ? "border-blue-500"
-                        : "border-slate-300 dark:border-slate-700"
-                  }`}
+                        ? "var(--sim-looking)"
+                        : "var(--sim-rule)",
+                  }}
                 />
                 <text
                   x={(srcNode.x + tgtNode.x) / 2}
                   y={(srcNode.y + tgtNode.y) / 2 + 4}
                   textAnchor="middle"
-                  className={`text-[10px] font-bold ${
-                    inPath
-                      ? "fill-emerald-600 dark:fill-emerald-400"
-                      : isChecking
-                        ? "fill-blue-600 dark:fill-blue-400"
-                        : "fill-slate-600 dark:fill-slate-400"
-                  }`}
+                  className="text-[10px] font-bold"
+                  style={{ fill: "var(--sim-ink)" }}
                 >
                   {edge.weight}
                 </text>
@@ -317,14 +315,23 @@ export default function GraphVisualization({
           {nodes.map((node) => {
             if (hideUnused && !visibleNodes.has(node.id)) return null;
 
-            let bgColor;
-            if (path.includes(node.id)) bgColor = "fill-emerald-700";
-            else if (activeNode === node.id) bgColor = "fill-amber-700";
-            else if (checkingNode === node.id || updatedNode === node.id)
-              bgColor = "fill-purple-700";
-            else if (visited.has(node.id)) bgColor = "fill-blue-600";
-            else if (openSet.has(node.id)) bgColor = "fill-indigo-500";
-            else bgColor = "fill-slate-600 dark:fill-slate-600";
+            // Color (looking/changing/done) plus a second cue: ring, badge or dashed stroke.
+            const isActive = activeNode === node.id;
+            const isUpdated = updatedNode === node.id;
+            const isOpen = openSet.has(node.id);
+            const isDone =
+              path.includes(node.id) ||
+              (!isUpdated && !isActive && visited.has(node.id));
+            const color = isDone
+              ? "done"
+              : isUpdated
+                ? "changing"
+                : isActive || checkingNode === node.id
+                  ? "looking"
+                  : isOpen
+                    ? "changing"
+                    : null;
+            const badge = color === "done" ? "✓" : isUpdated ? "⇄" : null;
 
             return (
               <motion.g
@@ -356,20 +363,50 @@ export default function GraphVisualization({
                   draggingNodeId === node.id ? "cursor-grabbing" : "cursor-grab"
                 }
               >
+                {isActive && (
+                  <circle
+                    r={27}
+                    fill="none"
+                    strokeWidth={2}
+                    style={{ stroke: "var(--sim-ink)" }}
+                  />
+                )}
                 <circle
                   cx={0}
                   cy={0}
                   r={22}
-                  className={`${bgColor} stroke-2 stroke-white dark:stroke-slate-900 shadow-lg transition-colors duration-300`}
+                  strokeWidth={color ? 3 : 2}
+                  strokeDasharray={isOpen && !isUpdated ? "4 3" : undefined}
+                  className="transition-colors duration-300"
+                  style={{
+                    fill: color
+                      ? `var(--sim-${color}-tint)`
+                      : "var(--sim-paper)",
+                    stroke: color
+                      ? `var(--sim-${color})`
+                      : "var(--sim-ink-muted)",
+                  }}
                 />
                 <text
                   x={0}
                   y={4}
                   textAnchor="middle"
-                  className="fill-white font-black text-sm pointer-events-none"
+                  className="font-black text-sm pointer-events-none"
+                  style={{ fill: "var(--sim-ink)" }}
                 >
                   {node.id}
                 </text>
+                {badge && (
+                  <text
+                    x={17}
+                    y={-14}
+                    textAnchor="middle"
+                    className="text-[11px] font-black pointer-events-none"
+                    style={{ fill: "var(--sim-ink)" }}
+                  >
+                    {badge}
+                  </text>
+                )}
 
                 {/* Distance Label below node */}
                 {nodeLabels && (
@@ -377,7 +414,8 @@ export default function GraphVisualization({
                     x={0}
                     y={38}
                     textAnchor="middle"
-                    className="fill-slate-600 dark:fill-slate-400 text-[11px] font-bold"
+                    className="text-[11px] font-bold"
+                    style={{ fill: "var(--sim-ink-muted)" }}
                   >
                     {nodeLabels[node.id]}
                   </text>
@@ -387,7 +425,8 @@ export default function GraphVisualization({
                     x={0}
                     y={36}
                     textAnchor="middle"
-                    className="fill-slate-600 dark:fill-slate-400 text-[11px] font-bold"
+                    className="text-[11px] font-bold"
+                    style={{ fill: "var(--sim-ink-muted)" }}
                   >
                     {markers.distances[node.id] === Infinity
                       ? "∞"
@@ -423,6 +462,7 @@ export default function GraphVisualization({
           -
         </button>
         <button
+          aria-label="Fit graph to view"
           onClick={(e) => {
             e.stopPropagation();
             fitToView();

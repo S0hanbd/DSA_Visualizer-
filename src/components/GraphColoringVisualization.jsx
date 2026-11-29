@@ -90,12 +90,13 @@ export default function GraphColoringVisualization({
     <div className="flex flex-col gap-6">
       <div
         ref={containerRef}
-        className="neo-panel relative h-[500px] w-full overflow-hidden bg-slate-50 dark:bg-slate-900/50"
+        className="neo-panel relative h-[500px] w-full overflow-hidden"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
         style={{
+          background: "var(--sim-grid)",
           cursor: isDragging
             ? "grabbing"
             : draggingNodeId
@@ -119,7 +120,10 @@ export default function GraphColoringVisualization({
               refY="3.5"
               orient="auto"
             >
-              <polygon points="0 0, 10 3.5, 0 7" fill="#94a3b8" />
+              <polygon
+                points="0 0, 10 3.5, 0 7"
+                style={{ fill: "var(--sim-ink-muted)" }}
+              />
             </marker>
           </defs>
 
@@ -153,9 +157,12 @@ export default function GraphColoringVisualization({
                   y1={sourceNode.y}
                   x2={targetNode.x}
                   y2={targetNode.y}
-                  stroke={isAttacking ? "#ef4444" : "#cbd5e1"}
                   strokeWidth={isAttacking ? 4 : 2}
-                  className="transition-colors duration-300 dark:stroke-slate-700"
+                  strokeDasharray={isAttacking ? "6 4" : undefined}
+                  className="transition-colors duration-300"
+                  style={{
+                    stroke: isAttacking ? "var(--sim-ink)" : "var(--sim-rule)",
+                  }}
                 />
               </g>
             );
@@ -185,6 +192,15 @@ export default function GraphColoringVisualization({
             let isBacktracking =
               step?.markers?.backtracking && step.markers.backtracking[0] === i;
 
+            // Second cue besides the border color: a badge. Conflict is ✕, colored ✓, backtrack ⇄.
+            const badge = isAttacking
+              ? "✕"
+              : isColored
+                ? "✓"
+                : isBacktracking
+                  ? "⇄"
+                  : null;
+
             return (
               <motion.div
                 key={node.id}
@@ -197,14 +213,6 @@ export default function GraphColoringVisualization({
                       ? 1.2
                       : 1,
                   backgroundColor: nodeColor,
-                  borderColor: isChecking
-                    ? "#3b82f6"
-                    : isAttacking
-                      ? "#ef4444"
-                      : isColored
-                        ? "#10b981"
-                        : "#ffffff",
-                  borderWidth: isChecking || isAttacking || isColored ? 4 : 2,
                 }}
                 role="button"
                 tabIndex={0}
@@ -223,9 +231,39 @@ export default function GraphColoringVisualization({
                 }}
                 onPointerDown={(e) => handleNodePointerDown(e, node.id)}
                 className="absolute flex h-12 w-12 items-center justify-center rounded-full text-sm font-bold text-slate-950 shadow-lg transition-colors cursor-grab active:cursor-grabbing"
-                style={{ zIndex: isChecking ? 10 : 1, pointerEvents: "auto" }}
+                style={{
+                  zIndex: isChecking ? 10 : 1,
+                  pointerEvents: "auto",
+                  borderStyle: "solid",
+                  borderColor: isChecking
+                    ? "var(--sim-looking)"
+                    : isAttacking
+                      ? "var(--sim-ink)"
+                      : isColored
+                        ? "var(--sim-done)"
+                        : isBacktracking
+                          ? "var(--sim-changing)"
+                          : "var(--sim-paper)",
+                  borderWidth:
+                    isChecking || isAttacking || isColored || isBacktracking
+                      ? 4
+                      : 2,
+                }}
               >
                 {node.id}
+                {badge && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-2 -top-2 flex h-5 w-5 items-center justify-center rounded-full border-2 text-[11px] font-black"
+                    style={{
+                      background: "var(--sim-paper)",
+                      color: "var(--sim-ink)",
+                      borderColor: "var(--sim-ink)",
+                    }}
+                  >
+                    {badge}
+                  </span>
+                )}
               </motion.div>
             );
           })}

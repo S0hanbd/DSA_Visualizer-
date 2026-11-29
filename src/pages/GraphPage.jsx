@@ -12,6 +12,8 @@ import CodeViewer from "../components/CodeViewer.jsx";
 import ComplexitySummary from "../components/ComplexitySummary.jsx";
 import ExecutionSteps from "../components/ExecutionSteps.jsx";
 import PlaybackBar from "../components/PlaybackBar.jsx";
+import Legend from "../components/sim/Legend.jsx";
+import NarrationPanel from "../components/sim/NarrationPanel.jsx";
 import { algorithmMap } from "../data/algorithms.js";
 import {
   EXAMPLE_GRAPH,
@@ -29,6 +31,51 @@ import {
   EXAMPLE_CYCLIC_GRAPH,
   EXAMPLE_ASTAR_GRAPH,
 } from "../logic/graphInteractive.js";
+
+// Only the states each algorithm actually draws.
+const CURRENT = { mark: "ring", label: "Current node" };
+const LEGENDS = {
+  dijkstra: [
+    { mark: "looking", label: "Checking" },
+    { mark: "changing", label: "Distance updated" },
+    { mark: "done", label: "Visited or on the shortest path" },
+    CURRENT,
+  ],
+  bfs: [
+    { mark: "looking", label: "Checking" },
+    { mark: "changing", label: "Added to queue" },
+    { mark: "done", label: "Visited or on the path" },
+    CURRENT,
+  ],
+  dfs: [
+    { mark: "looking", label: "Checking" },
+    { mark: "changing", label: "Pushed on stack" },
+    { mark: "done", label: "Visited or on the path" },
+    CURRENT,
+  ],
+  prim: [
+    { mark: "looking", label: "Checking" },
+    { mark: "changing", label: "Cheapest edge updated" },
+    { mark: "done", label: "In the tree" },
+    CURRENT,
+  ],
+  kruskal: [
+    { mark: "looking", label: "Edge being checked" },
+    { mark: "done", label: "Edge in the MST" },
+  ],
+  "topological-sort": [
+    { mark: "looking", label: "Checking" },
+    { mark: "changing", label: "In queue or count updated" },
+    { mark: "done", label: "In the order" },
+    CURRENT,
+  ],
+  astar: [
+    { mark: "looking", label: "Checking" },
+    { mark: "changing", label: "Open set or updated" },
+    { mark: "done", label: "Closed or on the path" },
+    CURRENT,
+  ],
+};
 
 const DEFAULT_GRAPHS = {
   "topological-sort": EXAMPLE_DAG,
@@ -301,8 +348,10 @@ export default function GraphPage({ overrideSlug }) {
                         if (val === "example3") selectedGraph = EXAMPLE_GRAPH_3;
                         if (val === "example4") selectedGraph = EXAMPLE_GRAPH_4;
                         if (val === "dag") selectedGraph = EXAMPLE_DAG;
-                        if (val === "cyclic") selectedGraph = EXAMPLE_CYCLIC_GRAPH;
-                        if (val === "astar") selectedGraph = EXAMPLE_ASTAR_GRAPH;
+                        if (val === "cyclic")
+                          selectedGraph = EXAMPLE_CYCLIC_GRAPH;
+                        if (val === "astar")
+                          selectedGraph = EXAMPLE_ASTAR_GRAPH;
 
                         if (selectedGraph) {
                           setNodes(selectedGraph.nodes);
@@ -522,39 +571,39 @@ export default function GraphPage({ overrideSlug }) {
                   )}
 
                   {rawSlug !== "topological-sort" && (
-                  <div className="p-4 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-900/50">
-                    <h3 className="font-bold text-sm text-slate-800 dark:text-slate-200">
-                      Current Path
-                    </h3>
-                    <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
-                      Path details and distance
-                    </p>
+                    <div className="p-4 border border-slate-200 dark:border-slate-800 rounded-lg bg-slate-50 dark:bg-slate-900/50">
+                      <h3 className="font-bold text-sm text-slate-800 dark:text-slate-200">
+                        Current Path
+                      </h3>
+                      <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">
+                        Path details and distance
+                      </p>
 
-                    <div className="flex justify-between items-center mb-2">
-                      <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                        Path:
-                      </span>
-                      <span className="text-sm font-mono font-bold text-slate-900 dark:text-white">
-                        {activeStepObj.markers?.path
-                          ? activeStepObj.markers.path.join(" → ")
-                          : "-"}
-                      </span>
+                      <div className="flex justify-between items-center mb-2">
+                        <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                          Path:
+                        </span>
+                        <span className="text-sm font-mono font-bold text-slate-900 dark:text-white">
+                          {activeStepObj.markers?.path
+                            ? activeStepObj.markers.path.join(" → ")
+                            : "-"}
+                        </span>
+                      </div>
+                      <div className="flex justify-between items-center">
+                        <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
+                          Total Distance:
+                        </span>
+                        <span className="text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400">
+                          {activeStepObj.markers?.distances &&
+                          endNode &&
+                          activeStepObj.markers.distances[endNode] !==
+                            undefined &&
+                          activeStepObj.markers.distances[endNode] !== Infinity
+                            ? activeStepObj.markers.distances[endNode]
+                            : "-"}
+                        </span>
+                      </div>
                     </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                        Total Distance:
-                      </span>
-                      <span className="text-sm font-mono font-bold text-emerald-600 dark:text-emerald-400">
-                        {activeStepObj.markers?.distances &&
-                        endNode &&
-                        activeStepObj.markers.distances[endNode] !==
-                          undefined &&
-                        activeStepObj.markers.distances[endNode] !== Infinity
-                          ? activeStepObj.markers.distances[endNode]
-                          : "-"}
-                      </span>
-                    </div>
-                  </div>
                   )}
 
                   {rawSlug === "astar" && activeStepObj.markers?.g && (
@@ -563,7 +612,9 @@ export default function GraphPage({ overrideSlug }) {
                         A* State
                       </h3>
                       <p className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-                        f = g + h, where h = {activeStepObj.markers.heuristicScale.toFixed(3)} × straight-line distance
+                        f = g + h, where h ={" "}
+                        {activeStepObj.markers.heuristicScale.toFixed(3)} ×
+                        straight-line distance
                       </p>
                       <p className="text-xs font-mono text-slate-700 dark:text-slate-300">
                         Open: {activeStepObj.markers.open.join(", ") || "-"}
@@ -581,34 +632,36 @@ export default function GraphPage({ overrideSlug }) {
                           </tr>
                         </thead>
                         <tbody className="font-mono">
-                          {Object.keys(activeStepObj.markers.g).map((nodeId) => {
-                            const { g, h, f } = activeStepObj.markers;
-                            const show = (v) =>
-                              v === Infinity
-                                ? "∞"
-                                : Number.isInteger(v)
-                                  ? v
-                                  : v.toFixed(2);
-                            return (
-                              <tr
-                                key={`astar-${nodeId}`}
-                                className="border-b border-slate-200 dark:border-slate-800/50"
-                              >
-                                <td className="py-1 font-bold text-slate-700 dark:text-slate-300">
-                                  {nodeId}
-                                </td>
-                                <td className="py-1 text-right text-emerald-600 dark:text-emerald-400">
-                                  {show(g[nodeId])}
-                                </td>
-                                <td className="py-1 text-right text-blue-600 dark:text-blue-400">
-                                  {show(h[nodeId])}
-                                </td>
-                                <td className="py-1 text-right text-slate-900 dark:text-white">
-                                  {show(f[nodeId])}
-                                </td>
-                              </tr>
-                            );
-                          })}
+                          {Object.keys(activeStepObj.markers.g).map(
+                            (nodeId) => {
+                              const { g, h, f } = activeStepObj.markers;
+                              const show = (v) =>
+                                v === Infinity
+                                  ? "∞"
+                                  : Number.isInteger(v)
+                                    ? v
+                                    : v.toFixed(2);
+                              return (
+                                <tr
+                                  key={`astar-${nodeId}`}
+                                  className="border-b border-slate-200 dark:border-slate-800/50"
+                                >
+                                  <td className="py-1 font-bold text-slate-700 dark:text-slate-300">
+                                    {nodeId}
+                                  </td>
+                                  <td className="py-1 text-right text-emerald-600 dark:text-emerald-400">
+                                    {show(g[nodeId])}
+                                  </td>
+                                  <td className="py-1 text-right text-blue-600 dark:text-blue-400">
+                                    {show(h[nodeId])}
+                                  </td>
+                                  <td className="py-1 text-right text-slate-900 dark:text-white">
+                                    {show(f[nodeId])}
+                                  </td>
+                                </tr>
+                              );
+                            },
+                          )}
                         </tbody>
                       </table>
                     </div>
@@ -713,6 +766,7 @@ export default function GraphPage({ overrideSlug }) {
               onCanvasClick={handleCanvasClick}
               onNodePositionChange={handleNodePositionChange}
             />
+            {LEGENDS[rawSlug] && <Legend entries={LEGENDS[rawSlug]} />}
 
             {activeTab === "Algorithm" && (
               <PlaybackBar
@@ -729,7 +783,9 @@ export default function GraphPage({ overrideSlug }) {
                 onPause={() => setIsPlaying(false)}
                 onNext={() => {
                   setIsPlaying(false);
-                  setCurrentStep((value) => Math.min(steps.length - 1, value + 1));
+                  setCurrentStep((value) =>
+                    Math.min(steps.length - 1, value + 1),
+                  );
                 }}
                 onReset={() => {
                   setIsPlaying(false);
@@ -738,14 +794,11 @@ export default function GraphPage({ overrideSlug }) {
               />
             )}
 
-            <div className="neo-panel p-4 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm rounded-xl">
-              <p className="text-xs font-black uppercase tracking-widest text-slate-600 dark:text-slate-300 mb-1">
-                {activeStepObj.status}
-              </p>
-              <p className="text-sm font-bold text-slate-700 dark:text-slate-300">
-                {activeStepObj.explanation}
-              </p>
-            </div>
+            <NarrationPanel
+              label={activeStepObj.status}
+              narration={activeStepObj.explanation}
+              isPlaying={isPlaying}
+            />
 
             {/* Algorithm Steps List */}
             {activeTab === "Algorithm" && (

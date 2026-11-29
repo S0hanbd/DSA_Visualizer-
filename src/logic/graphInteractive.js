@@ -110,14 +110,17 @@ export const EXAMPLE_GRAPH_4 = {
   ],
 };
 
+const dist = (v) => (v === Infinity ? "∞" : v);
+
 function generateDijkstraSteps(nodes, edges, startId, endId) {
   const steps = [];
-  const push = (explanation, status, markers = {}) => {
+  const push = (explanation, status, event, markers = {}) => {
     markers.distances = { ...distances };
     markers.parents = { ...previous };
     steps.push({
       explanation,
       status,
+      event,
       markers: structuredClone(markers), // Deep copy
     });
   };
@@ -144,8 +147,9 @@ function generateDijkstraSteps(nodes, edges, startId, endId) {
   });
 
   push(
-    `Initialize Dijkstra's Algorithm from Start Node: ${startId}`,
+    `Start at ${startId}. Its distance is 0 and every other node is ∞.`,
     "Initialize",
+    "start",
     {
       activeNode: startId,
     },
@@ -164,8 +168,9 @@ function generateDijkstraSteps(nodes, edges, startId, endId) {
 
     if (currentId === null || minDistance === Infinity) {
       push(
-        `All reachable nodes visited. Cannot reach End Node: ${endId}`,
+        `Every reachable node is visited. ${endId} cannot be reached from ${startId}.`,
         "Complete",
+        "complete",
         {
           success: false,
           distances: { ...distances },
@@ -175,8 +180,9 @@ function generateDijkstraSteps(nodes, edges, startId, endId) {
     }
 
     push(
-      `Visiting node ${currentId} with current shortest distance: ${minDistance}`,
+      `Visit ${currentId}. It has the smallest distance so far: ${minDistance}.`,
       "Visiting",
+      "select",
       {
         activeNode: currentId,
         visited: [...nodes.map((n) => n.id).filter((id) => !unvisited.has(id))],
@@ -185,8 +191,9 @@ function generateDijkstraSteps(nodes, edges, startId, endId) {
 
     if (currentId === endId) {
       push(
-        `Reached End Node: ${endId}! Constructing shortest path...`,
+        `${endId} is the closest node left, so its distance ${minDistance} is final.`,
         "Path Found",
+        "visit",
         {
           activeNode: currentId,
           visited: [
@@ -206,8 +213,9 @@ function generateDijkstraSteps(nodes, edges, startId, endId) {
 
       const alt = distances[currentId] + neighbor.weight;
       push(
-        `Checking neighbor ${neighbor.target}. Distance = ${distances[currentId]} + ${neighbor.weight} = ${alt}`,
+        `Try ${neighbor.target} through ${currentId}: ${distances[currentId]} + ${neighbor.weight} = ${alt}. ${neighbor.target} is ${dist(distances[neighbor.target])} so far.`,
         "Checking Edge",
+        "compare",
         {
           activeNode: currentId,
           activeEdge: { source: currentId, target: neighbor.target },
@@ -219,11 +227,13 @@ function generateDijkstraSteps(nodes, edges, startId, endId) {
       );
 
       if (alt < distances[neighbor.target]) {
+        const old = distances[neighbor.target];
         distances[neighbor.target] = alt;
         previous[neighbor.target] = currentId;
         push(
-          `New shortest path found for ${neighbor.target}! Updating distance to ${alt}.`,
+          `${neighbor.target} gets a shorter route. Its distance drops from ${dist(old)} to ${alt} through ${currentId}.`,
           "Update Distance",
+          "relax",
           {
             activeNode: currentId,
             updatedNode: neighbor.target,
@@ -252,8 +262,9 @@ function generateDijkstraSteps(nodes, edges, startId, endId) {
 
   if (hasPath && path.includes(endId)) {
     push(
-      `Shortest path is ${path.join(" → ")} with total distance ${distances[endId]}.`,
+      `Shortest path: ${path.join(" → ")}, total distance ${distances[endId]}.`,
       "Done",
+      "path",
       {
         success: true,
         path: path,
@@ -263,7 +274,7 @@ function generateDijkstraSteps(nodes, edges, startId, endId) {
       },
     );
   } else if (!hasPath) {
-    push(`No path exists from ${startId} to ${endId}.`, "Failed", {
+    push(`No path from ${startId} to ${endId}.`, "Failed", "complete", {
       success: false,
     });
   }
@@ -273,8 +284,13 @@ function generateDijkstraSteps(nodes, edges, startId, endId) {
 
 function generateBfsSteps(nodes, edges, startId, endId) {
   const steps = [];
-  const push = (explanation, status, markers = {}) => {
-    steps.push({ explanation, status, markers: structuredClone(markers) });
+  const push = (explanation, status, event, markers = {}) => {
+    steps.push({
+      explanation,
+      status,
+      event,
+      markers: structuredClone(markers),
+    });
   };
 
   if (!nodes.find((n) => n.id === startId))
@@ -282,7 +298,7 @@ function generateBfsSteps(nodes, edges, startId, endId) {
       { status: "Error", explanation: "Start node not found.", markers: {} },
     ];
 
-  push(`Starting Breadth-First Search from Node ${startId}.`, "Init", {
+  push(`Start at ${startId}. Put it in the queue.`, "Init", "start", {
     activeNode: startId,
   });
 
@@ -300,7 +316,7 @@ function generateBfsSteps(nodes, edges, startId, endId) {
 
   while (queue.length > 0) {
     const current = queue.shift();
-    push(`Dequeued Node ${current} from the queue.`, "Visiting", {
+    push(`Take ${current} off the queue and visit it.`, "Visiting", "visit", {
       activeNode: current,
       visited: Array.from(visited),
     });
@@ -312,7 +328,7 @@ function generateBfsSteps(nodes, edges, startId, endId) {
         path.unshift(curr);
         curr = parent[curr];
       }
-      push(`Found target Node ${endId}! Path: ${path.join(" -> ")}`, "Done", {
+      push(`Found ${endId}. Path: ${path.join(" → ")}.`, "Done", "complete", {
         activeNode: current,
         visited: Array.from(visited),
         path,
@@ -326,8 +342,9 @@ function generateBfsSteps(nodes, edges, startId, endId) {
 
     for (const neighbor of neighbors) {
       push(
-        `Checking neighbor Node ${neighbor.id} of Node ${current}.`,
+        `Look at ${neighbor.id}, a neighbor of ${current}.`,
         "Checking",
+        "compare",
         {
           activeNode: current,
           checkingNode: neighbor.id,
@@ -341,22 +358,32 @@ function generateBfsSteps(nodes, edges, startId, endId) {
         queue.push(neighbor.id);
         distances[neighbor.id] = distances[current] + 1;
         parent[neighbor.id] = current;
-        push(`Node ${neighbor.id} is unvisited. Enqueueing it.`, "Enqueue", {
-          activeNode: current,
-          updatedNode: neighbor.id,
-          visited: Array.from(visited),
-        });
+        push(
+          `${neighbor.id} is new. Add it to the queue.`,
+          "Enqueue",
+          "insert",
+          {
+            activeNode: current,
+            updatedNode: neighbor.id,
+            visited: Array.from(visited),
+          },
+        );
       } else {
-        push(`Node ${neighbor.id} is already visited. Skipping.`, "Skipping", {
-          activeNode: current,
-          checkingNode: neighbor.id,
-          visited: Array.from(visited),
-        });
+        push(
+          `${neighbor.id} was already seen. Skip it.`,
+          "Skipping",
+          "compare",
+          {
+            activeNode: current,
+            checkingNode: neighbor.id,
+            visited: Array.from(visited),
+          },
+        );
       }
     }
   }
 
-  push(`Queue is empty. Target Node ${endId} was not found.`, "Done", {
+  push(`The queue is empty. ${endId} was not reachable.`, "Done", "complete", {
     visited: Array.from(visited),
   });
   return steps;
@@ -364,8 +391,13 @@ function generateBfsSteps(nodes, edges, startId, endId) {
 
 function generateDfsSteps(nodes, edges, startId, endId) {
   const steps = [];
-  const push = (explanation, status, markers = {}) => {
-    steps.push({ explanation, status, markers: structuredClone(markers) });
+  const push = (explanation, status, event, markers = {}) => {
+    steps.push({
+      explanation,
+      status,
+      event,
+      markers: structuredClone(markers),
+    });
   };
 
   if (!nodes.find((n) => n.id === startId))
@@ -373,7 +405,7 @@ function generateDfsSteps(nodes, edges, startId, endId) {
       { status: "Error", explanation: "Start node not found.", markers: {} },
     ];
 
-  push(`Starting Depth-First Search from Node ${startId}.`, "Init", {
+  push(`Start at ${startId}. Put it on the stack.`, "Init", "start", {
     activeNode: startId,
   });
 
@@ -392,7 +424,7 @@ function generateDfsSteps(nodes, edges, startId, endId) {
 
     if (!visited.has(current)) {
       visited.add(current);
-      push(`Popped and visiting Node ${current} from the stack.`, "Visiting", {
+      push(`Pop ${current} from the stack and visit it.`, "Visiting", "visit", {
         activeNode: current,
         visited: Array.from(visited),
       });
@@ -403,7 +435,7 @@ function generateDfsSteps(nodes, edges, startId, endId) {
           path.unshift(curr);
           curr = parent[curr];
         }
-        push(`Found target Node ${endId}! Path: ${path.join(" -> ")}`, "Done", {
+        push(`Found ${endId}. Path: ${path.join(" → ")}.`, "Done", "complete", {
           activeNode: current,
           visited: Array.from(visited),
           path,
@@ -418,8 +450,9 @@ function generateDfsSteps(nodes, edges, startId, endId) {
 
       for (const neighbor of neighbors) {
         push(
-          `Checking neighbor Node ${neighbor.id} of Node ${current}.`,
+          `Look at ${neighbor.id}, a neighbor of ${current}.`,
           "Checking",
+          "compare",
           {
             activeNode: current,
             checkingNode: neighbor.id,
@@ -430,15 +463,21 @@ function generateDfsSteps(nodes, edges, startId, endId) {
         if (!visited.has(neighbor.id)) {
           stack.push(neighbor.id);
           parent[neighbor.id] = current;
-          push(`Pushing unvisited Node ${neighbor.id} to stack.`, "Push", {
-            activeNode: current,
-            updatedNode: neighbor.id,
-            visited: Array.from(visited),
-          });
+          push(
+            `${neighbor.id} is new. Push it on the stack.`,
+            "Push",
+            "insert",
+            {
+              activeNode: current,
+              updatedNode: neighbor.id,
+              visited: Array.from(visited),
+            },
+          );
         } else {
           push(
-            `Node ${neighbor.id} is already visited. Skipping.`,
+            `${neighbor.id} was already visited. Skip it.`,
             "Skipping",
+            "compare",
             {
               activeNode: current,
               checkingNode: neighbor.id,
@@ -448,13 +487,18 @@ function generateDfsSteps(nodes, edges, startId, endId) {
         }
       }
     } else {
-      push(`Popped Node ${current}, but it is already visited.`, "Skipping", {
-        visited: Array.from(visited),
-      });
+      push(
+        `Pop ${current}. It was already visited, so skip it.`,
+        "Skipping",
+        "visit",
+        {
+          visited: Array.from(visited),
+        },
+      );
     }
   }
 
-  push(`Stack is empty. Target Node ${endId} was not found.`, "Done", {
+  push(`The stack is empty. ${endId} was not reachable.`, "Done", "complete", {
     visited: Array.from(visited),
   });
   return steps;
@@ -472,13 +516,14 @@ function generatePrimSteps(nodes, edges, startId) {
     adj[e.source].push({ id: e.target, weight: e.weight });
     adj[e.target].push({ id: e.source, weight: e.weight });
   }
-  const push = (status, explanation, markers = {}) =>
+  const push = (status, explanation, event, markers = {}) =>
     steps.push({
       status,
       explanation,
+      event,
       markers: structuredClone({ visited: [...used], mstEdges, ...markers }),
     });
-  push("Init", `Start Prim from ${startId}.`);
+  push("Init", `Start the tree at ${startId}.`, "start");
   for (let pass = 0; pass < nodes.length; pass++) {
     let u = null;
     for (const node of nodes)
@@ -488,21 +533,33 @@ function generatePrimSteps(nodes, edges, startId) {
     used.add(u);
     if (parent[u] !== undefined)
       mstEdges.push({ source: parent[u], target: u });
-    push("Visiting", `Add ${u} to the start component's tree.`, {
-      activeNode: u,
-    });
+    push(
+      "Visiting",
+      parent[u] === undefined
+        ? `Add ${u} to the tree.`
+        : `Add ${u} to the tree through ${parent[u]}. The edge costs ${key[u]}.`,
+      "visit",
+      { activeNode: u },
+    );
     for (const neighbor of adj[u]) {
-      push("Checking", `Check edge ${u}?${neighbor.id} (${neighbor.weight}).`, {
-        activeNode: u,
-        checkingNode: neighbor.id,
-        activeEdge: { source: u, target: neighbor.id },
-      });
+      push(
+        "Checking",
+        `Check edge ${u}-${neighbor.id}, cost ${neighbor.weight}.`,
+        "compare",
+        {
+          activeNode: u,
+          checkingNode: neighbor.id,
+          activeEdge: { source: u, target: neighbor.id },
+        },
+      );
       if (!used.has(neighbor.id) && neighbor.weight < key[neighbor.id]) {
+        const old = key[neighbor.id];
         key[neighbor.id] = neighbor.weight;
         parent[neighbor.id] = u;
         push(
           "Update",
-          `Improve key for ${neighbor.id} to ${neighbor.weight}.`,
+          `The cheapest edge to ${neighbor.id} drops from ${dist(old)} to ${neighbor.weight}, through ${u}.`,
+          "relax",
           { updatedNode: neighbor.id },
         );
       }
@@ -511,8 +568,9 @@ function generatePrimSteps(nodes, edges, startId) {
   push(
     "Done",
     used.size === nodes.length
-      ? "Minimum spanning tree complete."
-      : "Graph disconnected; only the start component was spanned.",
+      ? "The minimum spanning tree is complete."
+      : "The graph is disconnected, so only the start component is spanned.",
+    "complete",
     { connected: used.size === nodes.length },
   );
   return steps;
@@ -520,9 +578,14 @@ function generatePrimSteps(nodes, edges, startId) {
 
 function generateKruskalSteps(nodes, edges) {
   const steps = [];
-  const push = (explanation, status, markers = {}) => {
+  const push = (explanation, status, event, markers = {}) => {
     markers.hideUnused = true;
-    steps.push({ explanation, status, markers: structuredClone(markers) });
+    steps.push({
+      explanation,
+      status,
+      event,
+      markers: structuredClone(markers),
+    });
   };
 
   if (nodes.length === 0)
@@ -533,11 +596,7 @@ function generateKruskalSteps(nodes, edges) {
     .map((e) => `${e.source}-${e.target} (${e.weight})`)
     .join(", ");
 
-  push(
-    `Starting Kruskal's MST Algorithm. Sorted edges by weight:\n${sortedEdgesStr}`,
-    "Init",
-    {},
-  );
+  push(`Sort the edges by weight: ${sortedEdgesStr}.`, "Init", "start", {});
 
   const mstEdges = [];
   let totalCost = 0;
@@ -576,8 +635,9 @@ function generateKruskalSteps(nodes, edges) {
     if (mstEdges.length === nodes.length - 1) break;
 
     push(
-      `Checking edge ${edge.source}-${edge.target} (weight ${edge.weight}).`,
+      `Check edge ${edge.source}-${edge.target}, weight ${edge.weight}.`,
       "Checking",
+      "compare",
       { activeEdge: { source: edge.source, target: edge.target }, mstEdges },
     );
 
@@ -589,14 +649,16 @@ function generateKruskalSteps(nodes, edges) {
       mstEdges.push({ source: edge.source, target: edge.target });
       totalCost += edge.weight;
       push(
-        `Edge ${edge.source}-${edge.target} does not form a cycle. Adding to MST.`,
+        `${edge.source}-${edge.target} joins two separate groups, so add it to the MST.`,
         "Update",
+        "relax",
         { activeEdge: { source: edge.source, target: edge.target }, mstEdges },
       );
     } else {
       push(
-        `Edge ${edge.source}-${edge.target} forms a cycle! Skipping.`,
+        `${edge.source}-${edge.target} would close a cycle, so skip it.`,
         "Skipping",
+        "compare",
         { activeEdge: { source: edge.source, target: edge.target }, mstEdges },
       );
     }
@@ -605,9 +667,10 @@ function generateKruskalSteps(nodes, edges) {
   const connected = mstEdges.length === nodes.length - 1;
   push(
     connected
-      ? `Kruskal MST complete. Total cost: ${totalCost}.`
-      : `Graph disconnected. Minimum spanning forest complete. Total cost: ${totalCost}.`,
+      ? `The MST is complete. Total weight: ${totalCost}.`
+      : `The graph is disconnected, so this is a spanning forest. Total weight: ${totalCost}.`,
     "Done",
+    "complete",
     { mstEdges, connected, totalCost },
   );
   return steps;
@@ -742,16 +805,12 @@ function generateTopologicalSteps(nodes, edges) {
     });
   };
 
-  push(
-    "Count the incoming edges (in-degree) of every node.",
-    "Initialize",
-    "start",
-  );
+  push("Count the incoming edges of every node.", "Initialize", "start");
   for (const id of ids) if (indegree[id] === 0) queue.push(id);
   push(
     queue.length
-      ? `Enqueue every node with in-degree 0: ${queue.join(", ")}.`
-      : "No node has in-degree 0, so the queue starts empty.",
+      ? `Queue every node with no incoming edges: ${queue.join(", ")}.`
+      : "No node is free of incoming edges, so the queue starts empty.",
     "Initialize",
     "start",
   );
@@ -760,14 +819,14 @@ function generateTopologicalSteps(nodes, edges) {
     const current = queue.shift();
     order.push(current);
     push(
-      `Dequeue ${current} and append it to the order: ${order.join(" → ")}.`,
+      `Take ${current} off the queue. Order so far: ${order.join(" → ")}.`,
       "Visiting",
       "visit",
       { activeNode: current },
     );
     for (const next of adjacency[current]) {
       push(
-        `Remove edge ${current} → ${next}; ${next} has in-degree ${indegree[next]} before the removal.`,
+        `Remove edge ${current} → ${next}. ${next} had ${indegree[next]} incoming edge${indegree[next] === 1 ? "" : "s"}.`,
         "Checking Edge",
         "compare",
         {
@@ -781,8 +840,8 @@ function generateTopologicalSteps(nodes, edges) {
       if (ready) queue.push(next);
       push(
         ready
-          ? `${next} now has in-degree 0, so enqueue it.`
-          : `${next} now has in-degree ${indegree[next]}; it still waits for other prerequisites.`,
+          ? `${next} has no incoming edges left. Add it to the queue.`
+          : `${next} still has ${indegree[next]} incoming edge${indegree[next] === 1 ? "" : "s"}, so it waits.`,
         "Update",
         "relax",
         {
@@ -803,7 +862,7 @@ function generateTopologicalSteps(nodes, edges) {
   } else {
     const cycleNodes = ids.filter((id) => !order.includes(id));
     push(
-      `Cycle detected: ${cycleNodes.join(", ")} never reached in-degree 0, so no topological order exists.`,
+      `Cycle detected: ${cycleNodes.join(", ")} never ran out of incoming edges, so there is no valid order.`,
       "Failed",
       "complete",
       { success: false, outcome: "cycle", cycleNodes },
@@ -891,7 +950,7 @@ function generateAStarSteps(nodes, edges, startId, endId) {
   g[startId] = 0;
   open.push(startId);
   push(
-    `Start A* from ${startId} toward ${endId}. h(n) = ${scale.toFixed(3)} × straight-line distance to ${endId}; open = {${startId}}.`,
+    `Start at ${startId} and head for ${endId}. The open set is {${startId}}.`,
     "Initialize",
     "start",
     { activeNode: startId },
@@ -913,7 +972,7 @@ function generateAStarSteps(nodes, edges, startId, endId) {
         path.unshift(c);
       }
       push(
-        `Selected goal ${endId} (f = ${fmt(f(current))}). Shortest path: ${path.join(" → ")} with cost ${g[endId]}.`,
+        `${endId} has the lowest f, ${fmt(f(current))}, so it is the goal. Path: ${path.join(" → ")}, cost ${g[endId]}.`,
         "Path Found",
         "path",
         { activeNode: endId, path, success: true, outcome: "path" },
@@ -922,14 +981,14 @@ function generateAStarSteps(nodes, edges, startId, endId) {
       return steps;
     }
     push(
-      `Select ${current} from the open set: lowest f = g + h = ${fmt(g[current])} + ${fmt(h[current])} = ${fmt(f(current))}.`,
+      `Pick ${current} from the open set. It has the lowest f: ${fmt(g[current])} + ${fmt(h[current])} = ${fmt(f(current))}.`,
       "Visiting",
       "select",
       { activeNode: current },
     );
     open.splice(open.indexOf(current), 1);
     if (!closed.includes(current)) closed.push(current);
-    push(`Move ${current} to the closed set.`, "Visiting", "visit", {
+    push(`Close ${current} and look at its neighbors.`, "Visiting", "visit", {
       activeNode: current,
     });
     for (const { target, weight } of graph[current]) {
@@ -942,14 +1001,14 @@ function generateAStarSteps(nodes, edges, startId, endId) {
         if (reopened >= 0) closed.splice(reopened, 1);
         if (!open.includes(target)) open.push(target);
         push(
-          `Update ${target}: g = ${fmt(g[current])} + ${weight} = ${fmt(tentative)}, f = ${fmt(f(target))}. ${target} is in the open set.`,
+          `Update ${target}: ${fmt(g[current])} + ${weight} = ${fmt(tentative)}, so f is ${fmt(f(target))}. Add it to the open set.`,
           "Update Distance",
           "relax",
           { activeNode: current, updatedNode: target, activeEdge: edgeMarker },
         );
       } else {
         push(
-          `Neighbor ${target}: ${fmt(tentative)} is not better than its g of ${fmt(g[target])}; skip.`,
+          `${target} would cost ${fmt(tentative)}, not better than ${fmt(g[target])}. Skip it.`,
           "Checking Edge",
           "compare",
           { activeNode: current, checkingNode: target, activeEdge: edgeMarker },
@@ -958,7 +1017,7 @@ function generateAStarSteps(nodes, edges, startId, endId) {
     }
   }
   push(
-    `The open set is empty: no path exists from ${startId} to ${endId}.`,
+    `The open set is empty. There is no path from ${startId} to ${endId}.`,
     "Failed",
     "complete",
     { success: false, outcome: "no-path" },

@@ -3,6 +3,8 @@ import { useParams, Navigate, useLocation } from "react-router-dom";
 import Sidebar from "../components/Sidebar.jsx";
 import GraphColoringVisualization from "../components/GraphColoringVisualization.jsx";
 import CodeViewer from "../components/CodeViewer.jsx";
+import Legend from "../components/sim/Legend.jsx";
+import NarrationPanel from "../components/sim/NarrationPanel.jsx";
 import ComplexitySummary from "../components/ComplexitySummary.jsx";
 import ExecutionSteps from "../components/ExecutionSteps.jsx";
 import PlaybackBar from "../components/PlaybackBar.jsx";
@@ -512,6 +514,19 @@ export default function GraphColoringPage() {
               onCanvasClick={handleCanvasClick}
               onNodePositionChange={handleNodePositionChange}
             />
+            <Legend
+              entries={[
+                { mark: "looking", label: "Trying a color" },
+                { mark: "crossed", label: "Conflict with a neighbor" },
+                { mark: "done", label: "Color assigned" },
+                { mark: "changing", label: "Backtracking" },
+              ]}
+            />
+            <NarrationPanel
+              label={step.status}
+              narration={step.explanation}
+              isPlaying={isPlaying}
+            />
 
             <PlaybackBar
               isPlaying={isPlaying}
@@ -520,7 +535,9 @@ export default function GraphColoringPage() {
               currentStep={currentStep}
               totalSteps={steps.length}
               disabled={generating}
-              status={generating ? "Generating coloring steps" : generation.outcome}
+              status={
+                generating ? "Generating coloring steps" : generation.outcome
+              }
               onPrevious={() => {
                 setIsPlaying(false);
                 setCurrentStep((value) => Math.max(0, value - 1));
@@ -529,7 +546,9 @@ export default function GraphColoringPage() {
               onPause={() => setIsPlaying(false)}
               onNext={() => {
                 setIsPlaying(false);
-                setCurrentStep((value) => Math.min(steps.length - 1, value + 1));
+                setCurrentStep((value) =>
+                  Math.min(steps.length - 1, value + 1),
+                );
               }}
               onReset={() => {
                 setIsPlaying(false);
