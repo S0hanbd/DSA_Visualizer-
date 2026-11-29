@@ -5,6 +5,32 @@
 .dark .global-blueprint-bg:has(.linked-list-page) {
   background: #0b1220;
 }
+/* Palette only, for views embedded in a page that is not .linked-list-page. */
+.list-scope {
+  --list-surface: #fff;
+  --list-text: #111e37;
+  --list-muted: #586a82;
+  --list-line: #e4eaf3;
+  --list-control-line: #8999af;
+  --list-blue: #1760ff;
+  --list-blue-pale: #edf4ff;
+  --list-teal: #087f83;
+  --list-orange: #a45b00;
+  --list-red: #bd3047;
+  color: var(--list-text);
+}
+.dark .list-scope {
+  --list-surface: #111c2e;
+  --list-text: #e8eef9;
+  --list-muted: #b3c1d6;
+  --list-line: #34445c;
+  --list-control-line: #7e91ad;
+  --list-blue: #83adff;
+  --list-blue-pale: #182d4b;
+  --list-teal: #66d1c8;
+  --list-orange: #f6b567;
+  --list-red: #ff93a3;
+}
 .linked-list-page {
   --list-surface: #fff;
   --list-text: #111e37;

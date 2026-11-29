@@ -1,4 +1,4 @@
-import { LIMITS } from "./validation.js";
+import { LIMITS, parseNumbers } from "./validation.js";
 import { buildListTrace, createListModel } from "./linkedListTrace.js";
 
 // A stack is a singly linked list whose head is the top.
@@ -26,6 +26,15 @@ const SUMMARY = {
 
 export const createStackModel = (values = [], nextIdentity = 1) =>
   createListModel(values, "singly", nextIdentity);
+
+/** Pushes each value in order (last ends on top); returns the new top-first values. */
+export function bulkPushValues(topFirst, input) {
+  const values = parseNumbers(input, { maxCount: LIMITS.list });
+  const room = LIMITS.list - topFirst.length;
+  if (values.length > room)
+    throw new Error(`Capacity is ${LIMITS.list}; ${room} positions remain.`);
+  return [...values.reverse(), ...topFirst];
+}
 
 /** Stack-flavoured trace over the shared linked-list trace builder. */
 export function buildStackTrace(model, operation, value, operationId) {

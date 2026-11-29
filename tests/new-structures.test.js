@@ -325,3 +325,15 @@ test("linked stack push wording is singular for one value", async () => {
   ).explanation;
   assert.match(text, /the stack holds 1 value\./);
 });
+
+test("bulk push puts the last value on top and respects the 16 limit", async () => {
+  const { bulkPushValues } = await import("../src/logic/linkedStackTrace.js");
+  assert.deepEqual(bulkPushValues([9], "3 5,8"), [8, 5, 3, 9]);
+  assert.equal(bulkPushValues([], Array(16).fill(1).join(" ")).length, 16);
+  assert.throws(
+    () => bulkPushValues([1], Array(16).fill(2).join(" ")),
+    /15 positions remain/,
+  );
+  assert.throws(() => bulkPushValues([], "3 x"), /valid/);
+  assert.throws(() => bulkPushValues([], "10000"));
+});
