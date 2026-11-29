@@ -430,12 +430,17 @@ export default function LinkedListVisualization({
                 markerEnd={`url(#${id}-old)`}
               />
               <text
-                x={Math.max(
-                  80,
-                  Math.min(canvasWidth - 80, point(oldEdge, 0.5).x),
-                )}
-                y={point(oldEdge, 0.5).y - 9}
-                textAnchor="middle"
+                // Vertical stack edges run through the centred spot, so the label sits to their right.
+                x={
+                  stack
+                    ? point(oldEdge, 0.5).x + 14
+                    : Math.max(
+                        80,
+                        Math.min(canvasWidth - 80, point(oldEdge, 0.5).x),
+                      )
+                }
+                y={point(oldEdge, 0.5).y + (stack ? 4 : -9)}
+                textAnchor={stack ? "start" : "middle"}
               >
                 Previous reference
               </text>
