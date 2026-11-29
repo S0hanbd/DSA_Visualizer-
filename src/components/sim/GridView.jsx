@@ -32,17 +32,35 @@ export default function GridView({
     const root = box.current;
     if (!root || !arrowKey) return setLines([]);
     const o = root.getBoundingClientRect();
-    const mid = (k) => {
+    const cellBox = (k) => {
       const el = root.querySelector(`[data-key="${k}"]`);
       if (!el) return null;
       const r = el.getBoundingClientRect();
-      return [r.left - o.left + r.width / 2, r.top - o.top + r.height / 2];
+      return {
+        x: r.left - o.left + r.width / 2,
+        y: r.top - o.top + r.height / 2,
+        hw: r.width / 2,
+        hh: r.height / 2,
+      };
+    };
+    // Clip the centre-to-centre line at both cell borders so it never crosses the values.
+    const edge = (b, dx, dy) => {
+      const t = Math.min(
+        dx ? b.hw / Math.abs(dx) : Infinity,
+        dy ? b.hh / Math.abs(dy) : Infinity,
+      );
+      return [b.x + dx * t, b.y + dy * t];
     };
     setLines(
       arrowKey
         .split("|")
-        .map((s) => s.split(">").map(mid))
-        .filter(([p, q]) => p && q),
+        .map((s) => s.split(">").map(cellBox))
+        .filter(([p, q]) => p && q && (p.x !== q.x || p.y !== q.y))
+        .map(([p, q]) => {
+          const dx = q.x - p.x,
+            dy = q.y - p.y;
+          return [edge(p, dx, dy), edge(q, -dx, -dy)];
+        }),
     );
   }, [arrowKey, marks, rows]);
 

@@ -60,7 +60,9 @@ export default function ItemsView({ items, marks, capacity, slots }) {
                   key={it.id}
                   style={{
                     width: `${((w * it.fraction) / capacity.total) * 100}%`,
-                    background: "var(--sim-done)",
+                    background: cellMarks(marks, it.id).changing
+                      ? "var(--sim-changing)"
+                      : "var(--sim-done)",
                     transition: "width var(--sim-step-duration) ease",
                   }}
                 />

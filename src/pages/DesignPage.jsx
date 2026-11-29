@@ -14,6 +14,10 @@ import QueueVisualization from "../components/QueueVisualization.jsx";
 import CircularQueueVisualization from "../components/CircularQueueVisualization.jsx";
 import TreeVisualization from "../components/TreeVisualization.jsx";
 import GraphVisualization from "../components/GraphVisualization.jsx";
+import GridView from "../components/sim/GridView.jsx";
+import ItemsView from "../components/sim/ItemsView.jsx";
+import Legend from "../components/sim/Legend.jsx";
+import NarrationPanel from "../components/sim/NarrationPanel.jsx";
 import StackVisualization from "../components/StackVisualization.jsx";
 
 function ColorSwatch({
@@ -766,6 +770,87 @@ export default function DesignPage() {
                     />
                   </div>
                 </div>
+              </div>
+
+              {/* Simulation component demo (shared sim/ views, docs/ux-report.md §2) */}
+              <div className="space-y-4" data-testid="sim-showcase">
+                <span className="muted-label">Simulation components</span>
+                <GridView
+                  caption="LCS table, computing row C, column A"
+                  corner="LCS"
+                  colHeaders={["", "B", "D", "C", "A"]}
+                  rowHeaders={["", "A", "B", "C"]}
+                  rows={[
+                    [0, 0, 0, 0, 0],
+                    [0, 0, 0, 0, 1],
+                    [0, 1, 1, 1, 1],
+                    [0, 1, 1, 2, ""],
+                  ]}
+                  marks={{
+                    looking: ["3,4"],
+                    deps: ["2,4", "3,3"],
+                    done: ["1,4", "2,1"],
+                    dimmed: [],
+                  }}
+                  arrows={[
+                    { from: "2,4", to: "3,4" },
+                    { from: "3,3", to: "3,4" },
+                  ]}
+                />
+                <Legend
+                  entries={[
+                    { mark: "looking", label: "cell being computed" },
+                    { mark: "deps", label: "cells it depends on" },
+                    { mark: "done", label: "traced solution" },
+                  ]}
+                />
+                <NarrationPanel
+                  label="Compare"
+                  narration="C and A differ, so take the larger of the cell above and the cell to the left: 2."
+                  isPlaying={false}
+                />
+                <ItemsView
+                  items={[
+                    {
+                      id: "A",
+                      label: "A",
+                      fields: [
+                        { name: "weight", value: 10 },
+                        { name: "value", value: 60 },
+                      ],
+                      fraction: 1,
+                    },
+                    {
+                      id: "B",
+                      label: "B",
+                      fields: [
+                        { name: "weight", value: 20 },
+                        { name: "value", value: 100 },
+                      ],
+                      fraction: 1,
+                    },
+                    {
+                      id: "C",
+                      label: "C",
+                      fields: [
+                        { name: "weight", value: 30 },
+                        { name: "value", value: 120 },
+                      ],
+                      fraction: 2 / 3,
+                    },
+                  ]}
+                  marks={{ done: ["A", "B"], changing: ["C"] }}
+                  capacity={{ used: 50, total: 50, unit: "kg" }}
+                />
+                <Legend
+                  entries={[
+                    { mark: "changing", label: "taking part of this item" },
+                    { mark: "done", label: "taken in full" },
+                    { mark: "ring", label: "pointer or pivot" },
+                    { mark: "crossed", label: "rejected" },
+                    { mark: "dimmed", label: "out of range" },
+                  ]}
+                />
               </div>
 
               {/* Graph Demo */}
