@@ -1,5 +1,11 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
+import {
+  markClass,
+  markStyle,
+  cornerGlyph,
+  changingIcon,
+} from "./sim/marks.js";
 
 export default function TreeVisualization({
   tree,
@@ -75,10 +81,13 @@ export default function TreeVisualization({
   return (
     <div
       className={`relative w-full ${height} ${
-        embedded
-          ? "bg-transparent shadow-none border-0"
-          : "bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-sm"
+        embedded ? "bg-transparent border-0" : "border rounded-xl"
       } overflow-hidden cursor-grab active:cursor-grabbing`}
+      style={
+        embedded
+          ? undefined
+          : { background: "var(--sim-paper)", borderColor: "var(--sim-rule)" }
+      }
       onWheel={handleWheel}
       onPointerDown={handlePointerDown}
       onPointerMove={handlePointerMove}
@@ -155,29 +164,32 @@ export default function TreeVisualization({
 
           {/* NODES */}
           {nodes.map((node) => {
-            const isComparing = markers?.comparing?.includes(node.id);
-            const isSwapping = markers?.swapping?.includes(node.id);
-            const isInserted = markers?.inserted === node.id;
-            const isActive = markers?.active === node.id;
-
-            let bgColor = "bg-slate-700 dark:bg-slate-600"; // Default dark circle
-            if (isActive || isComparing) bgColor = "bg-blue-600";
-            if (isSwapping) bgColor = "bg-amber-600";
-            if (isInserted) bgColor = "bg-emerald-600";
-            // Red-black nodes keep their color; the step state is shown as a ring.
+            const looking =
+              markers?.active === node.id ||
+              markers?.comparing?.includes(node.id);
+            const changing = markers?.swapping?.includes(node.id);
+            const done = markers?.inserted === node.id;
+            // One state per node: changing beats done beats looking.
+            const m = {
+              changing,
+              done: done && !changing,
+              looking: looking && !changing && !done,
+            };
+            const glyph = changingIcon(m) ?? cornerGlyph(m);
+            const state = m.changing ? "changing" : m.done ? "done" : "looking";
+            // Red-black colors are data, so they stay; the state is a token ring plus a glyph.
             const isRB = node.color === "red" || node.color === "black";
-            let ring = "";
-            if (isRB) {
-              bgColor =
-                node.color === "red"
-                  ? "bg-red-600 border-2 border-red-900 dark:border-red-200"
-                  : "bg-slate-950 border-2 border-slate-400 dark:border-slate-200";
-              if (isActive || isComparing)
-                ring = "ring-4 ring-blue-500 dark:ring-sky-300";
-              if (isSwapping) ring = "ring-4 ring-amber-500 dark:ring-amber-300";
-              if (isInserted)
-                ring = "ring-4 ring-emerald-500 dark:ring-emerald-300";
-            }
+            const rbStyle = isRB
+              ? {
+                  background: node.color === "red" ? "#dc2626" : "#020617",
+                  color: "#ffffff",
+                  borderColor: node.color === "red" ? "#7f1d1d" : "#94a3b8",
+                  boxShadow:
+                    m.changing || m.done || m.looking
+                      ? `0 0 0 4px var(--sim-${state})`
+                      : undefined,
+                }
+              : null;
 
             return (
               <motion.div
@@ -191,12 +203,39 @@ export default function TreeVisualization({
                 }}
                 exit={{ scale: 0, opacity: 0 }}
                 transition={{ type: "spring", stiffness: 300, damping: 25 }}
-                className={`absolute w-12 h-12 rounded-full flex items-center justify-center text-white font-semibold text-lg shadow-md z-10 ${bgColor} ${ring}`}
-                style={{ originX: 0.5, originY: 0.5 }}
+                className={`absolute w-12 h-12 rounded-full flex items-center justify-center font-semibold text-lg z-10 ${isRB ? "border-2" : markClass(m)}`}
+                style={{
+                  originX: 0.5,
+                  originY: 0.5,
+                  ...(isRB
+                    ? rbStyle
+                    : {
+                        ...markStyle(m),
+                        background:
+                          m.looking || m.changing || m.done
+                            ? undefined
+                            : "var(--sim-paper)",
+                      }),
+                }}
                 data-color={isRB ? node.color : undefined}
-                aria-label={isRB ? `${node.val}, ${node.color} node` : undefined}
+                aria-label={
+                  isRB ? `${node.val}, ${node.color} node` : undefined
+                }
               >
                 {node.val}
+                {glyph && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute -right-1 -top-2 flex h-4 w-4 items-center justify-center rounded-full border text-[10px] leading-none"
+                    style={{
+                      background: "var(--sim-paper)",
+                      color: "var(--sim-ink)",
+                      borderColor: "var(--sim-ink)",
+                    }}
+                  >
+                    {glyph}
+                  </span>
+                )}
                 {isRB && (
                   <span
                     aria-hidden="true"

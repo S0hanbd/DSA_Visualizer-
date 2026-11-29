@@ -1,5 +1,13 @@
 import { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import {
+  markClass,
+  markStyle,
+  cornerGlyph,
+  changingIcon,
+} from "./sim/marks.js";
+
+const ink = { color: "var(--sim-ink)" };
 
 const MAX = 10;
 const RADIUS = 140; // Radius for the queue slots
@@ -25,20 +33,7 @@ export default function CircularQueueVisualization({ step }) {
   const markers = step?.markers || {};
   const isEnqueuing = markers.enqueuing;
   const isDequeuing = markers.dequeuing;
-  const hasError = markers.success === false;
   const activeIdx = markers.activeIdx ?? -1;
-
-  const [showError, setShowError] = useState(false);
-
-  useEffect(() => {
-    if (hasError) {
-      setShowError(true);
-      const timer = setTimeout(() => setShowError(false), 1500);
-      return () => clearTimeout(timer);
-    } else {
-      setShowError(false);
-    }
-  }, [hasError]);
 
   // Calculate positions for a given index
   const getPosition = (index, radius) => {
@@ -56,7 +51,11 @@ export default function CircularQueueVisualization({ step }) {
         {/* The Circular Box */}
         <div
           ref={containerRef}
-          className="w-full h-[550px] border border-slate-300 dark:border-slate-700 rounded-xl p-4 flex justify-center items-center overflow-hidden bg-white dark:bg-slate-900 shadow-sm relative"
+          className="w-full h-[550px] border rounded-xl p-4 flex justify-center items-center overflow-hidden relative"
+          style={{
+            borderColor: "var(--sim-rule)",
+            background: "var(--sim-paper)",
+          }}
         >
           <div
             className="relative w-full h-full flex items-center justify-center"
@@ -71,7 +70,7 @@ export default function CircularQueueVisualization({ step }) {
                 fill="none"
                 strokeWidth="2"
                 strokeDasharray="8 8"
-                className="stroke-slate-200 dark:stroke-slate-800"
+                style={{ stroke: "var(--sim-rule)" }}
               />
             </svg>
 
@@ -82,28 +81,12 @@ export default function CircularQueueVisualization({ step }) {
 
               const isActive = index === activeIdx;
 
-              let bgClass =
-                "bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 border-dashed";
-              let textClass = "text-slate-800 dark:text-slate-200";
-
-              if (item !== null) {
-                bgClass =
-                  "bg-slate-100 dark:bg-slate-800 border-slate-300 dark:border-slate-700 border-solid";
-
-                if (showError) {
-                  bgClass =
-                    "bg-red-100 dark:bg-red-900/30 border-red-500 border-solid";
-                  textClass = "text-red-700 dark:text-red-400";
-                } else if (isEnqueuing && isActive) {
-                  bgClass =
-                    "bg-emerald-100 dark:bg-emerald-900/30 border-emerald-500 border-solid";
-                  textClass = "text-emerald-700 dark:text-emerald-400";
-                } else if (isDequeuing && isActive) {
-                  bgClass =
-                    "bg-red-100 dark:bg-red-900/30 border-red-500 border-solid";
-                  textClass = "text-red-700 dark:text-red-400";
-                }
-              }
+              // Enqueue ends done, dequeue changes the slot; the pointers are labelled markers.
+              const m = {
+                done: item !== null && isActive && isEnqueuing,
+                changing: item !== null && isActive && isDequeuing,
+              };
+              const glyph = changingIcon(m) ?? cornerGlyph(m);
 
               return (
                 <div
@@ -117,7 +100,8 @@ export default function CircularQueueVisualization({ step }) {
                 >
                   {/* Empty slot / Background */}
                   <div
-                    className={`flex items-center justify-center w-14 h-14 rounded-full border-2 shadow-sm ${bgClass}`}
+                    className={`relative flex items-center justify-center w-14 h-14 rounded-full ${item === null ? "border-2 border-dashed" : markClass(m)}`}
+                    style={markStyle(m)}
                   >
                     <AnimatePresence mode="wait">
                       {item !== null && (
@@ -135,16 +119,27 @@ export default function CircularQueueVisualization({ step }) {
                             stiffness: 300,
                             damping: 25,
                           }}
-                          className={`absolute inset-0 flex items-center justify-center rounded-full font-mono text-xl font-black ${textClass}`}
+                          className="absolute inset-0 flex items-center justify-center rounded-full font-mono text-xl font-black"
                         >
                           {item}
+                          {glyph && (
+                            <span
+                              aria-hidden="true"
+                              className="absolute -right-1 -top-1 text-xs"
+                            >
+                              {glyph}
+                            </span>
+                          )}
                         </motion.div>
                       )}
                     </AnimatePresence>
                   </div>
 
                   {/* Index Number */}
-                  <div className="absolute -bottom-6 text-xs font-bold text-slate-400 font-mono">
+                  <div
+                    className="absolute -bottom-6 font-mono text-xs font-bold"
+                    style={{ color: "var(--sim-ink-muted)" }}
+                  >
                     {index}
                   </div>
                 </div>
@@ -163,10 +158,19 @@ export default function CircularQueueVisualization({ step }) {
                 transition={{ type: "spring", stiffness: 200, damping: 20 }}
                 className="absolute flex flex-col items-center z-20 origin-center -ml-6 -mt-6 w-12 h-12"
               >
-                <div className="text-rose-500 font-bold text-sm bg-white dark:bg-slate-900 px-2 rounded-full border border-rose-200 dark:border-rose-900 shadow-sm">
+                <div
+                  className="rounded-full border-2 px-2 text-sm font-bold"
+                  style={{
+                    ...ink,
+                    background: "var(--sim-paper)",
+                    borderColor: "var(--sim-ink)",
+                  }}
+                >
                   Front
                 </div>
-                <div className="text-rose-500 text-lg mt-1 font-black">↓</div>
+                <div className="mt-1 text-lg font-black" style={ink}>
+                  ↓
+                </div>
               </motion.div>
             )}
 
@@ -182,8 +186,17 @@ export default function CircularQueueVisualization({ step }) {
                 transition={{ type: "spring", stiffness: 200, damping: 20 }}
                 className="absolute flex flex-col-reverse items-center z-20 origin-center -ml-6 -mt-6 w-12 h-12"
               >
-                <div className="text-blue-500 text-lg mb-1 font-black">↑</div>
-                <div className="text-blue-500 font-bold text-sm bg-white dark:bg-slate-900 px-2 rounded-full border border-blue-200 dark:border-blue-900 shadow-sm">
+                <div className="mb-1 text-lg font-black" style={ink}>
+                  ↑
+                </div>
+                <div
+                  className="rounded-full border-2 px-2 text-sm font-bold"
+                  style={{
+                    ...ink,
+                    background: "var(--sim-paper)",
+                    borderColor: "var(--sim-ink)",
+                  }}
+                >
                   Rear
                 </div>
               </motion.div>
@@ -193,13 +206,25 @@ export default function CircularQueueVisualization({ step }) {
 
         {/* Size Indicator */}
         <div className="text-center mt-6 flex gap-6">
-          <span className="text-slate-500 dark:text-slate-400 font-bold text-sm">
-            Front Index: {front}
+          <span
+            className="font-bold text-sm"
+            style={{ color: "var(--sim-ink-muted)" }}
+          >
+            Front index: {front}
           </span>
-          <span className="text-slate-500 dark:text-slate-400 font-bold text-sm">
-            Rear Index: {rear}
+          <span
+            className="font-bold text-sm"
+            style={{ color: "var(--sim-ink-muted)" }}
+          >
+            Rear index: {rear}
           </span>
-          <span className="text-slate-500 dark:text-slate-400 font-bold text-sm border-l border-slate-300 dark:border-slate-700 pl-6">
+          <span
+            className="border-l pl-6 font-bold text-sm"
+            style={{
+              color: "var(--sim-ink-muted)",
+              borderColor: "var(--sim-rule)",
+            }}
+          >
             Capacity: {MAX}
           </span>
         </div>

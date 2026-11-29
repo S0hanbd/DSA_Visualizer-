@@ -9,6 +9,7 @@ function makeStep(array, explanation, status, opts = {}) {
   return {
     array: [...array],
     line: opts.line ?? 1,
+    event: opts.event ?? null,
     status,
     explanation,
     markers: {
@@ -32,23 +33,34 @@ export function buildPushSteps(stack, value) {
   const push = (expl, status, opts = {}) =>
     steps.push(makeStep(S, expl, status, { ...opts, operation: "Push" }));
 
-  push(`Push ${value} onto stack. Checking for overflow.`, "Push", {
+  push(`Push ${value}. First check that the stack has room.`, "Push", {
     line: 13,
+    event: "start",
   });
 
   if (S.length >= MAX) {
-    push(`Stack Overflow: Top >= MAX. Cannot push ${value}.`, "Error", {
-      line: 15,
-      success: false,
-    });
+    push(
+      `The stack is full (${MAX} of ${MAX}), so ${value} cannot be pushed.`,
+      "Error",
+      {
+        line: 15,
+        success: false,
+        event: "invalid",
+      },
+    );
     return steps;
   }
 
-  push(`Space available. Preparing to push ${value}.`, "Processing", {
+  push(`There is room, so ${value} can go on top.`, "Processing", {
     line: 18,
+    event: "start",
   });
   S.push(value);
-  push(`a[++top] = ${value}. Pushed onto stack. `, "Done", { line: 18 });
+  push(
+    `Push ${value}. It goes on top, so top moves to index ${S.length - 1}.`,
+    "Done",
+    { line: 18, event: "insert" },
+  );
 
   return steps;
 }
@@ -61,26 +73,35 @@ export function buildPopSteps(stack) {
   const push = (expl, status, opts = {}) =>
     steps.push(makeStep(S, expl, status, { ...opts, operation: "Pop" }));
 
-  push(`Pop top value from stack. Checking for underflow.`, "Pop", {
+  push(`Pop the top value. First check that the stack is not empty.`, "Pop", {
     line: 23,
+    event: "invalid",
   });
 
   if (S.length === 0) {
-    push(`Stack Underflow: Stack is empty (top < 0). Cannot pop.`, "Error", {
+    push(`The stack is empty, so there is nothing to pop.`, "Error", {
       line: 25,
       success: false,
+      event: "invalid",
     });
     return steps;
   }
 
   const poppedValue = S[S.length - 1];
-  push(`Stack not empty. Popping top element (${poppedValue}).`, "Processing", {
+  push(`The top is ${poppedValue}. It will be removed.`, "Processing", {
     line: 28,
     popping: true,
+    event: "remove",
   });
 
   S.pop();
-  push(`Removed ${poppedValue} (top--). `, "Done", { line: 29 });
+  push(
+    S.length
+      ? `Popped ${poppedValue}. Top moves down to index ${S.length - 1}.`
+      : `Popped ${poppedValue}. The stack is empty now.`,
+    "Done",
+    { line: 29, event: "remove" },
+  );
 
   return steps;
 }
@@ -93,27 +114,44 @@ export function buildPeekSteps(stack) {
   const push = (expl, status, opts = {}) =>
     steps.push(makeStep(S, expl, status, { ...opts, operation: "Peek" }));
 
-  push(`Peek top value of stack. Checking if empty.`, "Peek", { line: 33 });
+  push(
+    `Peek at the top value. First check that the stack is not empty.`,
+    "Peek",
+    {
+      line: 33,
+      event: "peek",
+    },
+  );
 
   if (S.length === 0) {
-    push(`Stack is Empty (top < 0). Cannot peek.`, "Error", {
+    push(`The stack is empty, so there is no top value.`, "Error", {
       line: 35,
       success: false,
+      event: "invalid",
     });
     return steps;
   }
 
   const topValue = S[S.length - 1];
-  push(`Stack not empty. Retrieving a[top].`, "Processing", {
-    line: 38,
+  push(
+    `The stack has values, so read the top without removing it.`,
+    "Processing",
+    {
+      line: 38,
+      peeking: true,
+      event: "peek",
+    },
+  );
+  push(`The top is ${topValue}. Nothing was removed.`, "Done", {
+    line: 39,
     peeking: true,
+    event: "peek",
   });
-  push(`Top element is ${topValue}. `, "Done", { line: 39, peeking: true });
 
   return steps;
 }
 
 // ─── Initial Step ────────────────────────────────────────────────────────────
 export function buildInitialStep(stack = []) {
-  return [makeStep(stack, "Stack initialized.", "Ready")];
+  return [makeStep(stack, "The stack is ready.", "Ready")];
 }

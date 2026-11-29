@@ -1,5 +1,11 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useState, useEffect } from "react";
+import {
+  markClass,
+  markStyle,
+  cornerGlyph,
+  changingIcon,
+} from "./sim/marks.js";
 
 const STACK_MAX = 10;
 
@@ -7,11 +13,9 @@ export default function StackVisualization({ step }) {
   const { array = [], markers = {} } = step;
   const isFull = array.length >= STACK_MAX;
 
-  // Track which index was JUST pushed so we can briefly style it differently.
-  // We store the id of the element that arrived (its index key). After 600ms we clear it.
+  // Index that was just pushed, shown as done for a moment.
   const [newlyPushedIdx, setNewlyPushedIdx] = useState(null);
 
-  // Detect when a new element has been pushed (array length grows)
   useEffect(() => {
     if (
       markers.operation === "Push" &&
@@ -28,41 +32,52 @@ export default function StackVisualization({ step }) {
   return (
     <div className="flex w-full items-center justify-center p-6">
       <div className="flex items-end gap-6">
-        {/* Stack Container */}
         <div className="relative flex flex-col items-center">
-          {/* Stack Overflow Banner */}
           <AnimatePresence>
             {isFull && (
               <motion.div
                 initial={{ opacity: 0, y: -10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="mb-2 flex items-center gap-2 rounded-full bg-red-500/20 border border-red-400 px-4 py-1.5 text-xs font-black text-red-400 tracking-widest uppercase"
+                className="mb-2 flex items-center gap-2 rounded-full border-2 px-4 py-1.5 text-xs font-bold"
+                style={{
+                  color: "var(--sim-ink)",
+                  borderColor: "var(--sim-ink)",
+                }}
               >
-                <span className="text-base">⚠</span> Stack Full ({STACK_MAX}/
+                <span className="text-base">⚠</span> Stack full ({STACK_MAX}/
                 {STACK_MAX})
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* The stack box itself */}
           <div
-            className="relative flex flex-col-reverse justify-start overflow-hidden rounded-t-lg rounded-b-xl border-2 border-slate-400 bg-slate-50 shadow-inner dark:border-slate-600 dark:bg-slate-900/50"
-            style={{ width: "14rem", height: `${STACK_MAX * 48}px` }}
+            className="relative flex flex-col-reverse justify-start overflow-hidden rounded-t-lg rounded-b-xl border-2"
+            style={{
+              width: "14rem",
+              height: `${STACK_MAX * 48}px`,
+              borderColor: "var(--sim-rule)",
+              background: "var(--sim-grid)",
+            }}
           >
-            {/* Empty state */}
             {array.length === 0 && (
-              <div className="absolute inset-0 flex items-center justify-center text-slate-600 dark:text-slate-300 font-bold text-sm">
+              <div
+                className="absolute inset-0 flex items-center justify-center text-sm font-bold"
+                style={{ color: "var(--sim-ink-muted)" }}
+              >
                 Stack is empty
               </div>
             )}
 
-            {/* Capacity guide lines — subtle stripes showing MAX capacity */}
             {Array.from({ length: STACK_MAX }).map((_, i) => (
               <div
                 key={`guide-${i}`}
-                className="absolute w-full border-t border-slate-200/40 dark:border-slate-700/30 pointer-events-none"
-                style={{ bottom: `${i * 48}px` }}
+                className="pointer-events-none absolute w-full border-t"
+                style={{
+                  bottom: `${i * 48}px`,
+                  borderColor: "var(--sim-rule)",
+                  opacity: 0.5,
+                }}
               />
             ))}
 
@@ -71,28 +86,14 @@ export default function StackVisualization({ step }) {
                 const isTop = idx === array.length - 1;
                 const isPeeking = markers.peeking && isTop;
                 const isPopping = markers.popping && isTop;
-                const isEntering = newlyPushedIdx === idx;
-
-                // Style priority:
-                // 1. Popping → red
-                // 2. Peeking → emerald
-                // 3. Entering (just pushed, still animating in) → dark/black
-                // 4. Top (fully settled) → same light style as others but with a ring
-                // 5. Default → light gray
-                let bgClass;
-                if (isPopping) {
-                  bgClass = "bg-red-500 text-white border-red-400";
-                } else if (isPeeking) {
-                  bgClass = "bg-emerald-500 text-white border-emerald-400";
-                } else if (isEntering) {
-                  // Dark while sliding in
-                  bgClass =
-                    "bg-slate-800 text-white border-slate-700 dark:bg-slate-200 dark:text-slate-900 dark:border-slate-300";
-                } else {
-                  // All settled elements — uniform light style
-                  bgClass =
-                    "bg-slate-100 text-slate-800 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600";
-                }
+                // Peek looks, pop changes, a fresh push is done. The top cell has an ink ring.
+                const m = {
+                  looking: isPeeking,
+                  changing: isPopping,
+                  done: newlyPushedIdx === idx && !isPeeking && !isPopping,
+                  ring: isTop,
+                };
+                const glyph = changingIcon(m) ?? cornerGlyph(m);
 
                 return (
                   <motion.div
@@ -106,10 +107,22 @@ export default function StackVisualization({ step }) {
                       transition: { duration: 0.3 },
                     }}
                     transition={{ type: "spring", stiffness: 300, damping: 28 }}
-                    className={`flex w-full flex-shrink-0 items-center justify-center border-t text-base font-bold transition-colors duration-500 ${bgClass}`}
-                    style={{ height: "48px" }}
+                    className={`relative flex w-full flex-shrink-0 items-center justify-center text-base font-bold ${markClass(m)}`}
+                    style={{
+                      ...markStyle(m),
+                      height: "48px",
+                      outlineOffset: "-4px",
+                    }}
                   >
                     <span>{val}</span>
+                    {glyph && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute right-2 text-sm"
+                      >
+                        {glyph}
+                      </span>
+                    )}
                   </motion.div>
                 );
               })}
@@ -117,7 +130,7 @@ export default function StackVisualization({ step }) {
           </div>
         </div>
 
-        {/* TOP indicator — floats beside the stack at the correct height */}
+        {/* Top marker floats beside the stack at the height of the top cell. */}
         <div
           className="relative flex flex-col-reverse"
           style={{ height: `${STACK_MAX * 48}px` }}
@@ -125,22 +138,25 @@ export default function StackVisualization({ step }) {
           <AnimatePresence>
             {array.length > 0 && (
               <motion.div
-                // Position from bottom: (array.length - 1) slots * 48px + center (24px)
                 animate={{ bottom: `${(array.length - 1) * 48 + 12}px` }}
                 transition={{ type: "spring", stiffness: 300, damping: 28 }}
                 className="absolute flex items-center gap-1.5"
                 style={{ bottom: `${(array.length - 1) * 48 + 12}px` }}
               >
-                <span className="text-xs font-black text-emerald-500 tracking-widest uppercase whitespace-nowrap">
-                  ← TOP
+                <span
+                  className="whitespace-nowrap text-xs font-bold"
+                  style={{ color: "var(--sim-ink)" }}
+                >
+                  ← top
                 </span>
-                <div className="h-px w-4 bg-emerald-500" />
               </motion.div>
             )}
           </AnimatePresence>
 
-          {/* Stack size counter */}
-          <div className="absolute -bottom-8 right-0 text-xs font-black text-slate-600 dark:text-slate-300 tabular-nums">
+          <div
+            className="absolute -bottom-8 right-0 text-xs font-bold tabular-nums"
+            style={{ color: "var(--sim-ink-muted)" }}
+          >
             {array.length}/{STACK_MAX}
           </div>
         </div>

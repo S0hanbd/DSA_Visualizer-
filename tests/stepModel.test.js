@@ -99,10 +99,12 @@ test("never throws on unknown input", () => {
 
 test("toSteps uses the slug for per-algorithm code anchors", () => {
   const raw = buildPushSteps([1, 2], 3);
-  const withSlug = toSteps(raw, "stack", "stack-array");
+  // Steps without an explicit event rely on the slug to find the anchor.
+  const bare = raw.map((step) => ({ ...step, event: undefined }));
+  const withSlug = toSteps(bare, "stack", "stack-array");
   assert.ok(
     withSlug.some((step) => step.anchor === "start"),
     "stack-array push steps map to the @start anchor",
   );
-  assert.ok(toSteps(raw, "stack").every((step) => step.anchor !== "start"));
+  assert.ok(toSteps(bare, "stack").every((step) => step.anchor !== "start"));
 });

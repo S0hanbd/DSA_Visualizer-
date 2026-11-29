@@ -59,16 +59,17 @@ export function buildBSTInsertSteps(root, values) {
   const steps = [];
   let currentRoot = cloneNode(root);
 
-  const pushStep = (msg, comparing = [], inserted = null) => {
+  const pushStep = (msg, comparing = [], inserted = null, event = null) => {
     steps.push({
       tree: calculateTreeLayout(currentRoot),
       explanation: msg,
+      event,
       markers: { comparing, inserted },
     });
   };
 
   if (!currentRoot && values.length > 0) {
-    pushStep("Initial empty tree.");
+    pushStep("The tree is empty.", [], null, "start");
   }
 
   for (const val of values) {
@@ -76,7 +77,12 @@ export function buildBSTInsertSteps(root, values) {
 
     if (!currentRoot) {
       currentRoot = newNode;
-      pushStep(`Inserted ${val} as the root node.`, [], newNode.id);
+      pushStep(
+        `Insert ${val} as the root. The tree was empty.`,
+        [],
+        newNode.id,
+        "insert",
+      );
       continue;
     }
 
@@ -85,16 +91,23 @@ export function buildBSTInsertSteps(root, values) {
     let isLeft = false;
 
     while (curr) {
-      pushStep(`Comparing ${val} with ${curr.val}.`, [curr.id]);
+      pushStep(`Compare ${val} with ${curr.val}.`, [curr.id], null, "compare");
       parent = curr;
       if (val < curr.val) {
-        pushStep(`${val} is less than ${curr.val}. Moving left.`, [curr.id]);
+        pushStep(
+          `${val} is less than ${curr.val}, so go left.`,
+          [curr.id],
+          null,
+          "visit",
+        );
         curr = curr.left;
         isLeft = true;
       } else {
         pushStep(
-          `${val} is greater than or equal to ${curr.val}. Moving right.`,
+          `${val} is not less than ${curr.val}, so go right.`,
           [curr.id],
+          null,
+          "visit",
         );
         curr = curr.right;
         isLeft = false;
@@ -107,7 +120,7 @@ export function buildBSTInsertSteps(root, values) {
       parent.right = newNode;
     }
 
-    pushStep(`Found empty spot. Inserted ${val}.`, [], newNode.id);
+    pushStep(`Empty spot found. Insert ${val} here.`, [], newNode.id, "insert");
   }
 
   return steps;
@@ -119,11 +132,18 @@ export function buildAVLInsertSteps(root, values) {
   const steps = [];
   let currentRoot = cloneNode(root);
 
-  const pushStep = (msg, comparing = [], inserted = null) => {
+  const pushStep = (msg, comparing = [], inserted = null, event = null) => {
+    // Rotations change the tree, so their nodes are marked as changing.
+    const rotating = event === "rotateLeft" || event === "rotateRight";
     steps.push({
       tree: calculateTreeLayout(currentRoot),
       explanation: msg,
-      markers: { comparing, inserted },
+      event,
+      markers: {
+        comparing: rotating ? [] : comparing,
+        swapping: rotating ? comparing : [],
+        inserted,
+      },
     });
   };
 
@@ -154,7 +174,7 @@ export function buildAVLInsertSteps(root, values) {
   };
 
   if (!currentRoot && values.length > 0) {
-    pushStep("Initial empty tree.");
+    pushStep("The tree is empty.", [], null, "start");
   }
 
   for (const val of values) {
@@ -162,7 +182,12 @@ export function buildAVLInsertSteps(root, values) {
 
     if (!currentRoot) {
       currentRoot = newNode;
-      pushStep(`Inserted ${val} as the root node.`, [], newNode.id);
+      pushStep(
+        `Insert ${val} as the root. The tree was empty.`,
+        [],
+        newNode.id,
+        "insert",
+      );
       continue;
     }
 
@@ -170,9 +195,14 @@ export function buildAVLInsertSteps(root, values) {
     const path = [];
     while (curr) {
       path.push(curr);
-      pushStep(`Comparing ${val} with ${curr.val}.`, [curr.id]);
+      pushStep(`Compare ${val} with ${curr.val}.`, [curr.id], null, "compare");
       if (val < curr.val) {
-        pushStep(`${val} is less than ${curr.val}. Moving left.`, [curr.id]);
+        pushStep(
+          `${val} is less than ${curr.val}, so go left.`,
+          [curr.id],
+          null,
+          "visit",
+        );
         if (!curr.left) {
           curr.left = newNode;
           break;
@@ -180,8 +210,10 @@ export function buildAVLInsertSteps(root, values) {
         curr = curr.left;
       } else {
         pushStep(
-          `${val} is greater than or equal to ${curr.val}. Moving right.`,
+          `${val} is not less than ${curr.val}, so go right.`,
           [curr.id],
+          null,
+          "visit",
         );
         if (!curr.right) {
           curr.right = newNode;
@@ -191,7 +223,7 @@ export function buildAVLInsertSteps(root, values) {
       }
     }
 
-    pushStep(`Found empty spot. Inserted ${val}.`, [], newNode.id);
+    pushStep(`Empty spot found. Insert ${val} here.`, [], newNode.id, "insert");
 
     for (let i = path.length - 1; i >= 0; i--) {
       const node = path[i];
@@ -206,8 +238,10 @@ export function buildAVLInsertSteps(root, values) {
           const leftChildBalance = getBalance(node.left);
           if (leftChildBalance >= 0) {
             pushStep(
-              `Node ${node.val} is unbalanced (balance: ${balance}). Left child ${node.left.val} is left-heavy or balanced. Performing Right Rotation.`,
+              `Node ${node.val} is unbalanced (balance ${balance}). Its left child ${node.left.val} is not right-heavy, so rotate right.`,
               [node.id, node.left.id],
+              null,
+              "balance",
             );
             const newSubtreeRoot = rightRotate(node);
             if (!parent) {
@@ -217,20 +251,31 @@ export function buildAVLInsertSteps(root, values) {
             } else {
               parent.right = newSubtreeRoot;
             }
-            pushStep(`Right rotated around ${node.val}.`, [newSubtreeRoot.id]);
+            pushStep(
+              `Rotated right around ${node.val}. ${newSubtreeRoot.val} is the new subtree root.`,
+              [newSubtreeRoot.id],
+              null,
+              "rotateRight",
+            );
           } else {
             pushStep(
-              `Node ${node.val} is unbalanced (balance: ${balance}). Left child ${node.left.val} is right-heavy. Performing Left-Right Rotation.`,
+              `Node ${node.val} is unbalanced (balance ${balance}). Its left child ${node.left.val} is right-heavy, so rotate left, then right.`,
               [node.id, node.left.id],
+              null,
+              "balance",
             );
-            pushStep(`Step 1: Left rotating left child ${node.left.val}.`, [
-              node.left.id,
-              node.left.right.id,
-            ]);
+            pushStep(
+              `Rotate left around ${node.left.val} first.`,
+              [node.left.id, node.left.right.id],
+              null,
+              "rotateLeft",
+            );
             node.left = leftRotate(node.left);
             pushStep(
-              `Left rotated left child. Now preparing to right rotate ${node.val}.`,
+              `Rotated left. Now rotate right around ${node.val}.`,
               [node.id, node.left.id],
+              null,
+              "rotateLeft",
             );
             const newSubtreeRoot = rightRotate(node);
             if (!parent) {
@@ -241,16 +286,20 @@ export function buildAVLInsertSteps(root, values) {
               parent.right = newSubtreeRoot;
             }
             pushStep(
-              `Right rotated parent ${node.val}. Double rotation complete.`,
+              `Rotated right around ${node.val}. The double rotation is done.`,
               [newSubtreeRoot.id],
+              null,
+              "rotateRight",
             );
           }
         } else if (balance < -1) {
           const rightChildBalance = getBalance(node.right);
           if (rightChildBalance <= 0) {
             pushStep(
-              `Node ${node.val} is unbalanced (balance: ${balance}). Right child ${node.right.val} is right-heavy or balanced. Performing Left Rotation.`,
+              `Node ${node.val} is unbalanced (balance ${balance}). Its right child ${node.right.val} is not left-heavy, so rotate left.`,
               [node.id, node.right.id],
+              null,
+              "balance",
             );
             const newSubtreeRoot = leftRotate(node);
             if (!parent) {
@@ -260,20 +309,31 @@ export function buildAVLInsertSteps(root, values) {
             } else {
               parent.right = newSubtreeRoot;
             }
-            pushStep(`Left rotated around ${node.val}.`, [newSubtreeRoot.id]);
+            pushStep(
+              `Rotated left around ${node.val}. ${newSubtreeRoot.val} is the new subtree root.`,
+              [newSubtreeRoot.id],
+              null,
+              "rotateLeft",
+            );
           } else {
             pushStep(
-              `Node ${node.val} is unbalanced (balance: ${balance}). Right child ${node.right.val} is left-heavy. Performing Right-Left Rotation.`,
+              `Node ${node.val} is unbalanced (balance ${balance}). Its right child ${node.right.val} is left-heavy, so rotate right, then left.`,
               [node.id, node.right.id],
+              null,
+              "balance",
             );
-            pushStep(`Step 1: Right rotating right child ${node.right.val}.`, [
-              node.right.id,
-              node.right.left.id,
-            ]);
+            pushStep(
+              `Rotate right around ${node.right.val} first.`,
+              [node.right.id, node.right.left.id],
+              null,
+              "rotateRight",
+            );
             node.right = rightRotate(node.right);
             pushStep(
-              `Right rotated right child. Now preparing to left rotate ${node.val}.`,
+              `Rotated right. Now rotate left around ${node.val}.`,
               [node.id, node.right.id],
+              null,
+              "rotateRight",
             );
             const newSubtreeRoot = leftRotate(node);
             if (!parent) {
@@ -284,17 +344,20 @@ export function buildAVLInsertSteps(root, values) {
               parent.right = newSubtreeRoot;
             }
             pushStep(
-              `Left rotated parent ${node.val}. Double rotation complete.`,
+              `Rotated left around ${node.val}. The double rotation is done.`,
               [newSubtreeRoot.id],
+              null,
+              "rotateLeft",
             );
           }
         }
       }
     }
     pushStep(
-      `Insertion of ${val} complete. Heights updated and AVL balance restored.`,
+      `Insert ${val} is done. Heights are updated and the tree is balanced.`,
       [],
       newNode.id,
+      "complete",
     );
   }
 
@@ -312,12 +375,12 @@ export function buildTraversalSteps(root, type) {
   const history = [];
   const layout = calculateTreeLayout(root);
 
-  const pushStep = (msg, activeNodeId = null) => {
+  const pushStep = (msg, activeNodeId = null, event = "visit") => {
     steps.push({
       tree: layout, // traversal reuses the immutable layout
       explanation: msg,
       status: "Traversing",
-      event: type === "level" ? "level" : "visit",
+      event: event === "visit" && type === "level" ? "level" : event,
       markers: {
         active: activeNodeId,
         history: [...history],
@@ -326,40 +389,43 @@ export function buildTraversalSteps(root, type) {
   };
 
   if (!root) {
-    pushStep("Tree is empty. Nothing to traverse.");
+    pushStep("The tree is empty, so there is nothing to visit.", null, "start");
     return steps;
   }
 
   const traverse = (node) => {
     if (!node) return;
 
-    pushStep(`Visiting node ${node.val}`, node.id);
+    pushStep(`Visit ${node.val}.`, node.id);
 
     if (type === "pre") {
       history.push(node.val);
-      pushStep(`Pre-Order: Processed ${node.val}`, node.id);
+      pushStep(`Pre-order: output ${node.val} before its children.`, node.id);
     }
 
     if (node.left) {
-      pushStep(`Going left from ${node.val}`, node.left.id);
+      pushStep(`Go left from ${node.val} to ${node.left.val}.`, node.left.id);
       traverse(node.left);
-      pushStep(`Returned to ${node.val} from left child`, node.id);
+      pushStep(`Back at ${node.val} after the left subtree.`, node.id);
     }
 
     if (type === "in") {
       history.push(node.val);
-      pushStep(`In-Order: Processed ${node.val}`, node.id);
+      pushStep(`In-order: output ${node.val} between its subtrees.`, node.id);
     }
 
     if (node.right) {
-      pushStep(`Going right from ${node.val}`, node.right.id);
+      pushStep(
+        `Go right from ${node.val} to ${node.right.val}.`,
+        node.right.id,
+      );
       traverse(node.right);
-      pushStep(`Returned to ${node.val} from right child`, node.id);
+      pushStep(`Back at ${node.val} after the right subtree.`, node.id);
     }
 
     if (type === "post") {
       history.push(node.val);
-      pushStep(`Post-Order: Processed ${node.val}`, node.id);
+      pushStep(`Post-order: output ${node.val} after its children.`, node.id);
     }
   };
 
@@ -368,16 +434,16 @@ export function buildTraversalSteps(root, type) {
     for (let head = 0; head < queue.length; head++) {
       const node = queue[head];
       history.push(node.val);
-      pushStep(`Level-Order: Processed ${node.val}`, node.id);
+      pushStep(`Level order: output ${node.val}.`, node.id);
       if (node.left) queue.push(node.left);
       if (node.right) queue.push(node.right);
     }
-    pushStep("Level-order traversal complete.");
+    pushStep(`Level order is done: ${history.join(", ")}.`, null, "complete");
     return steps;
   }
-  pushStep(`Starting ${type.toUpperCase()}-Order Traversal`);
+  pushStep(`Start ${type}-order traversal at the root.`, null, "start");
   traverse(root);
-  pushStep(`Traversal Complete!`, null);
+  pushStep(`Traversal is done: ${history.join(", ")}.`, null, "complete");
 
   return steps;
 }

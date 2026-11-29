@@ -5,6 +5,8 @@ import CodeViewer from "../components/CodeViewer.jsx";
 import ComplexitySummary from "../components/ComplexitySummary.jsx";
 import ExecutionSteps from "../components/ExecutionSteps.jsx";
 import PlaybackControls from "../components/PlaybackControls.jsx";
+import NarrationPanel from "../components/sim/NarrationPanel.jsx";
+import Legend from "../components/sim/Legend.jsx";
 import StackVisualization from "../components/StackVisualization.jsx";
 import QueueVisualization from "../components/QueueVisualization.jsx";
 import CircularQueueVisualization from "../components/CircularQueueVisualization.jsx";
@@ -39,14 +41,14 @@ const ready = (model, slug) => {
       ...model,
       status: "Ready",
       explanation:
-        "Queue initialized. S1 receives items; S2 serves FIFO removal.",
+        "The queue is ready. Enqueue fills S1, dequeue takes from S2.",
       markers: {},
     };
   if (["linear-queue", "circular-queue"].includes(slug))
     return {
       ...model,
       status: "Ready",
-      explanation: "Queue ready.",
+      explanation: "The queue is ready.",
       markers: {},
     };
   if (["priority-queue", "max-heap"].includes(slug))
@@ -54,13 +56,13 @@ const ready = (model, slug) => {
       array: model,
       tree: priority.calculatePQLayout(model),
       status: "Ready",
-      explanation: "Heap ready.",
+      explanation: "The heap is ready.",
       markers: {},
     };
   return {
     tree: tree.calculateTreeLayout(model),
     status: "Ready",
-    explanation: "Tree ready.",
+    explanation: "The tree is ready.",
     markers: {},
   };
 };
@@ -76,6 +78,53 @@ const initialModel = (slug) =>
           : ["stack-array", "priority-queue", "max-heap"].includes(slug)
             ? []
             : null;
+const legends = {
+  "stack-array": [
+    ["ring", "Top"],
+    ["looking", "Peeking"],
+    ["changing", "Popping"],
+    ["done", "Pushed"],
+  ],
+  "linear-queue": [
+    ["changing", "Dequeuing"],
+    ["done", "Enqueued"],
+  ],
+  "circular-queue": [
+    ["changing", "Dequeuing"],
+    ["done", "Enqueued"],
+  ],
+  "queue-using-stacks": [
+    ["changing", "Moving or popping"],
+    ["done", "Added or dequeued"],
+  ],
+  "binary-tree": [
+    ["looking", "Comparing"],
+    ["done", "Inserted"],
+  ],
+  bst: [
+    ["looking", "Comparing"],
+    ["done", "Inserted"],
+  ],
+  avl: [
+    ["looking", "Comparing"],
+    ["changing", "Rotating"],
+    ["done", "Inserted"],
+  ],
+  "tree-traversal": [["looking", "Visiting"]],
+  "red-black-tree": [
+    ["looking", "Comparing or visiting"],
+    ["changing", "Recoloring or rotating"],
+    ["done", "Inserted"],
+  ],
+  "priority-queue": [
+    ["looking", "Comparing"],
+    ["changing", "Swapping"],
+  ],
+  "max-heap": [
+    ["looking", "Comparing"],
+    ["changing", "Swapping"],
+  ],
+};
 const treeCount = (root) =>
   root ? 1 + treeCount(root.left) + treeCount(root.right) : 0;
 
@@ -85,7 +134,8 @@ export default function StructurePage({ overrideSlug }) {
     overrideSlug ?? location.pathname.split("/").filter(Boolean).at(-1);
   const algorithm = algorithmMap[slug];
   if (!algorithm) return <Navigate to="/" replace />;
-  if (slug === "trie") return <TrieWorkspace key={slug} algorithm={algorithm} />;
+  if (slug === "trie")
+    return <TrieWorkspace key={slug} algorithm={algorithm} />;
   if (slug === "stack-linked-list")
     return <LinkedStackWorkspace key={slug} algorithm={algorithm} />;
   if (listTypes[slug])
@@ -165,8 +215,8 @@ function StructureWorkspace({ slug, algorithm }) {
             {
               ...ready(model, slug),
               explanation: model.length
-                ? `Root priority: ${model[0].val}.`
-                : "Heap is empty.",
+                ? `The root is ${model[0].val}. Peek does not remove it.`
+                : "The heap is empty.",
               event: "peek",
             },
           ];
@@ -298,10 +348,7 @@ function StructureWorkspace({ slug, algorithm }) {
       <Sidebar />
       <div className="min-w-0 flex-1 space-y-6">
         <header className="neo-panel p-6">
-          <p className="muted-label">{algorithm.category}</p>
-          <h1 className="mt-2 text-3xl font-black sm:text-4xl">
-            {algorithm.title}
-          </h1>
+          <h1 className="text-3xl font-black sm:text-4xl">{algorithm.title}</h1>
           <p className="mt-3 text-slate-600 dark:text-slate-300">
             {algorithm.description}
           </p>
@@ -459,18 +506,27 @@ function StructureWorkspace({ slug, algorithm }) {
             ) : (
               <TreeVisualization tree={step.tree} markers={step.markers} />
             )}
+            <div className="mt-4">
+              <NarrationPanel
+                narration={step.explanation}
+                isPlaying={playback.playing}
+              />
+            </div>
+            <Legend
+              entries={(legends[slug] ?? []).map(([mark, label]) => ({
+                mark,
+                label,
+              }))}
+            />
             {slug === "red-black-tree" && (
-              <p className="mt-3 text-xs font-semibold text-slate-600 dark:text-slate-300">
+              <p
+                className="mt-3 text-xs font-semibold"
+                style={{ color: "var(--sim-ink-muted)" }}
+              >
                 Nodes are filled red or black and carry an R or B badge. Rings
                 mark the nodes involved in the current step.
               </p>
             )}
-            <p
-              role="status"
-              className="mt-4 rounded-xl bg-slate-100 dark:bg-slate-800 p-4 text-sm font-semibold break-words"
-            >
-              {step.explanation}
-            </p>
             {step.markers?.history && (
               <p className="mt-3 text-sm font-bold">
                 Traversal: {step.markers.history.join(" → ")}
@@ -484,7 +540,11 @@ function StructureWorkspace({ slug, algorithm }) {
                 {step.array.map((item, i) => (
                   <span
                     key={item.id}
-                    className="rounded border border-slate-300 px-2 py-1 text-sm"
+                    className="rounded border px-2 py-1 text-sm"
+                    style={{
+                      borderColor: "var(--sim-rule)",
+                      color: "var(--sim-ink)",
+                    }}
                   >
                     [{i}] {item.val}
                   </span>

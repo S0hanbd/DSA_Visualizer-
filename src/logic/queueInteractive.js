@@ -13,6 +13,7 @@ function makeStep(state, explanation, status, opts = {}) {
     front: state.front,
     rear: state.rear,
     line: opts.line ?? 1,
+    event: opts.event ?? null,
     status,
     explanation,
     markers: {
@@ -39,21 +40,23 @@ export function buildEnqueueSteps(queueState, value) {
       makeStep(state, expl, status, { ...opts, operation: "Enqueue" }),
     );
 
-  push(`Enqueue ${value} into queue. Checking for overflow.`, "Enqueue", {
+  push(`Enqueue ${value}. First check that rear can move right.`, "Enqueue", {
     line: 26,
+    event: "invalid",
   });
 
   if (state.rear >= MAX - 1) {
     push(
-      `Queue Overflow: rear pointer reached MAX capacity (${MAX}). Cannot enqueue.`,
+      `Rear is at index ${MAX - 1}, the last slot, so ${value} cannot be added.`,
       "Error",
-      { line: 27, success: false },
+      { line: 27, success: false, event: "invalid" },
     );
     return steps;
   }
 
-  push(`Space available. Preparing to enqueue ${value}.`, "Processing", {
+  push(`There is room, so ${value} can go at the rear.`, "Processing", {
     line: 29,
+    event: "start",
   });
 
   if (state.front === -1) {
@@ -62,9 +65,10 @@ export function buildEnqueueSteps(queueState, value) {
   state.rear++;
   state.array[state.rear] = value;
 
-  push(`arr[++rear] = ${value}. Enqueued to rear. `, "Done", {
+  push(`Enqueue ${value}. Rear moves to index ${state.rear}.`, "Done", {
     line: 30,
     enqueuing: true,
+    event: "insert",
   });
 
   return steps;
@@ -84,30 +88,42 @@ export function buildDequeueSteps(queueState) {
       makeStep(state, expl, status, { ...opts, operation: "Dequeue" }),
     );
 
-  push(`Dequeue value from queue. Checking for underflow.`, "Dequeue", {
-    line: 34,
-  });
+  push(
+    `Dequeue from the front. First check that the queue is not empty.`,
+    "Dequeue",
+    {
+      line: 34,
+      event: "remove",
+    },
+  );
 
   if (state.front === -1 || state.front > state.rear) {
-    push(
-      `Queue Underflow: front pointer passed rear (Queue is empty). Cannot dequeue.`,
-      "Error",
-      { line: 35, success: false },
-    );
+    push(`The queue is empty, so there is nothing to dequeue.`, "Error", {
+      line: 35,
+      success: false,
+      event: "remove",
+    });
     return steps;
   }
 
   const dequeuedValue = state.array[state.front];
-  push(
-    `Queue not empty. Dequeuing front element (${dequeuedValue}).`,
-    "Processing",
-    { line: 37, dequeuing: true },
-  );
+  push(`The front is ${dequeuedValue}. It will be removed.`, "Processing", {
+    line: 37,
+    dequeuing: true,
+    event: "remove",
+  });
 
   state.array[state.front] = null; // Clear the visually dequeued spot
   state.front++;
 
-  push(`Removed ${dequeuedValue} from front (front++). `, "Done", { line: 38 });
+  push(
+    `Dequeued ${dequeuedValue}. Front moves to index ${state.front}.`,
+    "Done",
+    {
+      line: 38,
+      event: "remove",
+    },
+  );
 
   return steps;
 }
@@ -115,5 +131,5 @@ export function buildDequeueSteps(queueState) {
 // ─── Initial Step ────────────────────────────────────────────────────────────
 export function buildInitialQueueStep() {
   const initialState = { array: Array(MAX).fill(null), front: -1, rear: -1 };
-  return [makeStep(initialState, "Queue initialized.", "Ready")];
+  return [makeStep(initialState, "The queue is ready.", "Ready")];
 }
