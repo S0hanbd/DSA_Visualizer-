@@ -5,7 +5,12 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        display: ["Inter", "ui-sans-serif", "system-ui", "sans-serif"],
+        mono: [
+          "var(--sim-font-code, \"JetBrains Mono\")",
+          "ui-monospace",
+          "monospace",
+        ],
+        display: ["var(--sim-font-ui, \"Atkinson Hyperlegible\")", "ui-sans-serif", "system-ui", "sans-serif"],
       },
       boxShadow: {
         neo: "10px 10px 24px rgba(148, 163, 184, .34), -10px -10px 24px rgba(255, 255, 255, .9)",

@@ -6,7 +6,13 @@
 
 :root {
   color-scheme: light;
-  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  font-family: var(
+    --sim-font-ui,
+    "Atkinson Hyperlegible",
+    ui-sans-serif,
+    system-ui,
+    sans-serif
+  );
 }
 
 :root.dark {
