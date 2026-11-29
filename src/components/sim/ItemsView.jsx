@@ -77,7 +77,7 @@ export default function ItemsView({ items, marks, capacity, slots }) {
       {slots && (
         <ol className="flex gap-1">
           {slots.map((s) => {
-            const m = cellMarks(marks, s.itemId ?? "");
+            const m = cellMarks(marks, s.key ?? s.itemId ?? "");
             return (
               <li
                 key={s.index}

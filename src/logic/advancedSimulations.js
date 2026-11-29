@@ -44,6 +44,18 @@ const recorder = () => {
   };
 };
 
+const num = (v) =>
+  v === Infinity ? "∞" : v === -Infinity ? "-∞" : String(Number(v.toFixed(2)));
+const gcd = (a, b) => (b ? gcd(b, a % b) : a);
+const share = (take, whole) =>
+  Number.isInteger(take) && Number.isInteger(whole)
+    ? `${take / gcd(take, whole)}/${whole / gcd(take, whole)}`
+    : `${num((take / whole) * 100)}%`;
+const names = (list) =>
+  list.length < 2
+    ? list.join("")
+    : `${list.slice(0, -1).join(", ")} and ${list.at(-1)}`;
+
 /** Greedy value/weight ordering; equal ratios retain original input order. */
 export function buildFractionalKnapsack(input) {
   requireInput(input);
@@ -62,44 +74,67 @@ export function buildFractionalKnapsack(input) {
     return b.value / b.weight - a.value / a.weight || a.order - b.order;
   });
   const selected = [];
-  const state = () => ({
+  const state = (looking = [], finished = false, summary) => ({
     items: sorted,
     capacity,
     remaining,
     totalValue,
     selected,
+    marks: {
+      looking,
+      changing: selected.filter((s) => s.fraction < 1).map((s) => s.id),
+      done: selected.filter((s) => s.fraction === 1).map((s) => s.id),
+      crossed: finished
+        ? sorted
+            .filter((i) => !selected.some((s) => s.id === i.id))
+            .map((i) => i.id)
+        : [],
+    },
+    ...(summary ? { summary } : {}),
   });
   add(
     "sort",
-    "Order items by descending value/weight ratio; ties keep input order.",
+    "Sort the items by value per kg, best first. Ties keep the input order.",
     state(),
     { comparisons },
   );
   for (const item of sorted) {
     if (remaining <= 0) break;
-    const fraction = Math.min(1, remaining / item.weight);
+    const fraction = Math.min(1, remaining / item.weight),
+      take = item.weight * fraction,
+      ratio = (item.value / item.weight).toFixed(1);
     selected.push({
       id: item.id,
       fraction,
-      weight: item.weight * fraction,
+      weight: take,
       value: item.value * fraction,
     });
-    remaining = Math.max(0, remaining - item.weight * fraction);
+    remaining = Math.max(0, remaining - take);
     totalValue += item.value * fraction;
     add(
       "select",
-      `Take ${(fraction * 100).toFixed(2)}% of ${item.id}.`,
-      state(),
+      `${item.id} has the best value per kg left (${ratio}). ${
+        fraction === 1
+          ? `It fits, so take all ${num(item.weight)} kg.`
+          : `Only ${num(take)} kg fit, so take ${num(take)} of its ${num(item.weight)} kg.`
+      }`,
+      state([item.id]),
       { comparisons, selected: selected.length },
     );
   }
+  const taken = selected.map((s) =>
+    s.fraction === 1
+      ? s.id
+      : `${share(s.weight, sorted.find((i) => i.id === s.id).weight)} of ${s.id}`,
+  );
+  const summary = `Total value ${num(totalValue)}: ${taken.length ? names(taken) : "nothing fits"}`;
   add(
     "complete",
-    `Total value ${totalValue.toFixed(2)}; unused capacity ${remaining.toFixed(2)}.`,
-    state(),
+    `${summary}. Unused capacity: ${num(remaining)} kg.`,
+    state([], true, summary),
     { comparisons, selected: selected.length },
   );
-  return { steps, result: structuredClone(state()) };
+  return { steps, result: structuredClone(state([], true, summary)) };
 }
 
 /** Unit-time jobs; profit descending and input-order ties, latest free slot first. */
@@ -124,11 +159,27 @@ export function buildJobScheduling(input) {
   const slots = Array(
     Math.min(jobs.length, Math.max(0, ...jobs.map((j) => j.deadline))),
   ).fill(null);
+  const rejected = [];
   const { steps, add } = recorder();
-  const state = () => ({ jobs: sorted, slots, totalProfit });
+  // Slot keys are "s<n>" (1-based) so empty slots can be marked too.
+  const state = (looking = [], changing = [], summary) => ({
+    jobs: sorted,
+    slots,
+    totalProfit,
+    marks: {
+      looking,
+      changing,
+      done: [
+        ...slots.filter(Boolean).map((j) => j.id),
+        ...slots.flatMap((j, i) => (j ? [`s${i + 1}`] : [])),
+      ],
+      crossed: [...rejected],
+    },
+    ...(summary ? { summary } : {}),
+  });
   add(
     "sort",
-    "Sort unit-time jobs by descending profit; equal-profit jobs retain input order.",
+    "Sort the jobs by profit, best first. Ties keep the input order.",
     state(),
     { comparisons },
   );
@@ -138,8 +189,8 @@ export function buildJobScheduling(input) {
       comparisons++;
       add(
         "compare",
-        `Slot ${slot + 1} is occupied for job ${job.id}.`,
-        state(),
+        `Job ${job.id} (profit ${job.profit}) wants slot ${slot + 1} or earlier. Slot ${slot + 1} is taken by ${slots[slot].id}, ${slot > 0 ? `so try slot ${slot}` : "and no earlier slot is left"}.`,
+        state([job.id, `s${slot + 1}`]),
         { comparisons },
       );
       slot--;
@@ -147,18 +198,25 @@ export function buildJobScheduling(input) {
     if (slot >= 0) {
       slots[slot] = job;
       totalProfit += job.profit;
-      add("assign", `Schedule ${job.id} in slot ${slot + 1}.`, state(), {
-        comparisons,
-      });
-    } else
-      add("skip", `No free slot before ${job.id}'s deadline.`, state(), {
-        comparisons,
-      });
+      add(
+        "assign",
+        `Slot ${slot + 1} is free. Put job ${job.id} there for ${job.profit} profit.`,
+        state([job.id], [`s${slot + 1}`]),
+        { comparisons },
+      );
+    } else {
+      rejected.push(job.id);
+      add(
+        "skip",
+        `No free slot at or before day ${job.deadline}. Reject job ${job.id}.`,
+        state([job.id]),
+        { comparisons },
+      );
+    }
   }
-  add("complete", `Schedule complete. Profit ${totalProfit}.`, state(), {
-    comparisons,
-  });
-  return { steps, result: structuredClone(state()) };
+  const summary = `Total profit ${totalProfit}: ${slots.map((j, i) => `slot ${i + 1} ${j ? j.id : "empty"}`).join(", ")}`;
+  add("complete", `${summary}.`, state([], [], summary), { comparisons });
+  return { steps, result: structuredClone(state([], [], summary)) };
 }
 
 function directedInput(input, sourceRequired = false) {
@@ -183,43 +241,60 @@ export function buildBellmanFord(input) {
   const distances = Object.fromEntries(nodes.map((n) => [n.id, Infinity])),
     parents = Object.fromEntries(nodes.map((n) => [n.id, null]));
   distances[input.start] = 0;
+  const ids = nodes.map((n) => n.id),
+    col = (id) => ids.indexOf(id);
+  // One row per round (row 0 is the start); each round copies the row before it.
+  const table = [ids.map((id) => distances[id])],
+    rowLabels = ["Start"];
   let relaxations = 0,
     comparisons = 0;
-  const state = () => ({
+  const state = (marks = {}, summary) => ({
     nodes: input.nodes,
     edges,
     start: input.start,
     distances,
     parents,
     negativeCycle: [],
+    table,
+    rowLabels,
+    marks: { looking: [], changing: [], deps: [], crossed: [], ...marks },
+    ...(summary ? { summary } : {}),
   });
   add(
     "start",
-    `Directed shortest paths from ${input.start}; unreachable distances are ∞.`,
+    `${input.start} starts at 0. Every other node starts at ∞, which means not reached yet.`,
     state(),
   );
   for (let pass = 1; pass < nodes.length; pass++) {
     let changed = false;
+    table.push([...table.at(-1)]);
+    rowLabels.push(`Round ${pass}`);
     for (const edge of edges) {
       comparisons++;
+      const to = `${pass},${col(edge.target)}`,
+        from = `${pass},${col(edge.source)}`,
+        known = Number.isFinite(distances[edge.source]),
+        via = distances[edge.source] + edge.weight;
       add(
         "compare",
-        `Pass ${pass}: inspect ${edge.source} → ${edge.target} (${edge.weight}).`,
-        { ...state(), activeEdge: edge },
+        `Round ${pass}: edge ${edge.source} to ${edge.target}, weight ${edge.weight}. ${
+          known
+            ? `${edge.source} is ${num(distances[edge.source])}, so ${edge.target} could be ${num(via)}. It is ${num(distances[edge.target])} now.`
+            : `${edge.source} is still ∞, so there is nothing to try.`
+        }`,
+        { ...state({ looking: [to], deps: [from] }), activeEdge: edge },
         { comparisons, relaxations },
       );
-      if (
-        Number.isFinite(distances[edge.source]) &&
-        distances[edge.source] + edge.weight < distances[edge.target]
-      ) {
-        distances[edge.target] = distances[edge.source] + edge.weight;
+      if (known && via < distances[edge.target]) {
+        distances[edge.target] = via;
         parents[edge.target] = edge.source;
+        table[pass][col(edge.target)] = via;
         changed = true;
         relaxations++;
         add(
           "relax",
-          `Update distance to ${edge.target}: ${distances[edge.target]}.`,
-          state(),
+          `${num(via)} is less than the old distance, so ${edge.target} becomes ${num(via)} through ${edge.source}.`,
+          state({ changing: [to], deps: [from] }),
           { comparisons, relaxations },
         );
       }
@@ -242,23 +317,30 @@ export function buildBellmanFord(input) {
     distances[id] = -Infinity;
     parents[id] = null;
   }
+  const summary = affected.size
+    ? "Negative cycle found"
+    : `Distances from ${input.start}: ${ids.map((id) => `${id} ${num(distances[id])}`).join(", ")}`;
   const result = {
-    ...state(),
+    ...state({}, summary),
     negativeCycle: [...affected],
     outcome: affected.size ? "negative-cycle" : "complete",
   };
-  if (affected.size)
+  if (affected.size) {
+    table.push(ids.map((id) => distances[id]));
+    rowLabels.push("Check");
+    const bad = [...affected].map((id) => `${table.length - 1},${col(id)}`);
     add(
       "negativeCycle",
-      "A reachable negative cycle makes the marked destinations unbounded (−∞).",
-      result,
+      `One more round still improves ${names([...affected])}. That means a negative cycle, so those distances are -∞.`,
+      state({ crossed: bad }),
       { comparisons, relaxations },
     );
+  }
   add(
     "complete",
     affected.size
-      ? "Reachable negative cycle detected; affected shortest paths are undefined."
-      : "Shortest paths complete; unreachable cycles do not affect the source.",
+      ? `Negative cycle found. Shortest paths to ${names([...affected])} are undefined.`
+      : `${summary}.`,
     result,
     { comparisons, relaxations },
   );
@@ -278,62 +360,88 @@ export function buildFloydWarshall(input) {
     distances[index.get(edge.source)][index.get(edge.target)] = edge.weight;
   let comparisons = 0,
     writes = 0;
-  const state = () => ({ nodes: ids, edges, distances, negativeCycle: [] });
+  const state = (marks = {}, summary) => ({
+    nodes: ids,
+    edges,
+    distances,
+    negativeCycle: [],
+    marks: {
+      looking: [],
+      changing: [],
+      deps: [],
+      ring: [],
+      crossed: [],
+      ...marks,
+    },
+    ...(summary ? { summary } : {}),
+  });
   add(
     "start",
-    "Initialize diagonal zeroes, directed edge weights and unreachable pairs as ∞.",
+    "The matrix starts with 0 on the diagonal, the edge weights, and ∞ where there is no edge.",
     state(),
   );
-  for (let k = 0; k < n; k++)
+  for (let k = 0; k < n; k++) {
+    // Row k and column k are the only cells that feed updates in this round.
+    const ring = ids.flatMap((_, x) => [`${k},${x}`, `${x},${k}`]);
     for (let i = 0; i < n; i++)
       for (let j = 0; j < n; j++) {
+        const ik = distances[i][k],
+          kj = distances[k][j];
+        // Only compare cells where both halves are known, so every step teaches something.
+        if (!Number.isFinite(ik) || !Number.isFinite(kj)) continue;
         comparisons++;
-        const candidate = distances[i][k] + distances[k][j];
-        if (
-          Number.isFinite(distances[i][k]) &&
-          Number.isFinite(distances[k][j]) &&
-          candidate < distances[i][j]
-        ) {
+        const candidate = ik + kj,
+          cell = `${i},${j}`,
+          marks = { looking: [cell], deps: [`${i},${k}`, `${k},${j}`], ring };
+        const sum = `Through ${ids[k]}: ${ids[i]} to ${ids[k]} is ${num(ik)} and ${ids[k]} to ${ids[j]} is ${num(kj)}, so ${num(candidate)}.`;
+        if (candidate < distances[i][j]) {
+          const old = distances[i][j];
           distances[i][j] = candidate;
           writes++;
           add(
             "relax",
-            `Using ${ids[k]}, update ${ids[i]} → ${ids[j]} to ${candidate}.`,
-            { ...state(), active: [i, j, k] },
+            `${sum} That beats ${num(old)}, so update ${ids[i]} to ${ids[j]}.`,
+            { ...state({ ...marks, changing: [cell] }), active: [i, j, k] },
             { comparisons, writes },
           );
-        }
+        } else
+          add(
+            "relax",
+            `${sum} Not better than ${num(distances[i][j])}, so keep it.`,
+            { ...state(marks), active: [i, j, k] },
+            { comparisons, writes },
+          );
       }
+  }
   const cycle = ids.filter((_, i) => distances[i][i] < 0);
   const reachable = distances.map((row) => row.map((v) => v !== Infinity));
+  const crossed = [];
   for (let i = 0; i < n; i++)
     for (let j = 0; j < n; j++)
       if (
         cycle.some(
           (id) => reachable[i][index.get(id)] && reachable[index.get(id)][j],
         )
-      )
+      ) {
         distances[i][j] = -Infinity;
+        crossed.push(`${i},${j}`);
+      }
+  const summary = cycle.length
+    ? `Negative cycle found through ${names(cycle)}`
+    : "Final matrix: shortest distance between every pair, ∞ where there is no path";
   const result = {
-    ...state(),
+    ...state({}, summary),
     negativeCycle: cycle,
     outcome: cycle.length ? "negative-cycle" : "complete",
   };
   if (cycle.length)
     add(
       "negativeCycle",
-      "Mark every pair reachable through a negative cycle as −∞.",
-      result,
+      `${names(cycle)} can reach itself with a negative total. Every pair that passes through it becomes -∞.`,
+      state({ crossed }),
       { comparisons, writes },
     );
-  add(
-    "complete",
-    cycle.length
-      ? "All-pairs computation complete with negative-cycle-affected pairs marked."
-      : "All-pairs shortest paths complete. ∞ means no path.",
-    result,
-    { comparisons, writes },
-  );
+  add("complete", `${summary}.`, result, { comparisons, writes });
   return { steps, result: structuredClone(result) };
 }
 
@@ -493,7 +601,10 @@ export function buildZeroOneKnapsack(input) {
   ];
   const colLabels = Array.from({ length: capacity + 1 }, (_, c) => String(c));
   const view = (extra) =>
-    dpView(rowLabels, colLabels, table, { corner: "item / capacity", ...extra });
+    dpView(rowLabels, colLabels, table, {
+      corner: "item / capacity",
+      ...extra,
+    });
   let cells = 0;
   add(
     "start",
@@ -622,7 +733,7 @@ function buildStringDp(input, kind) {
     }
   const path = [[n, m]];
   let subsequence = "";
-  for (let i = n, j = m; i > 0 || j > 0; ) {
+  for (let i = n, j = m; i > 0 || j > 0;) {
     if (i > 0 && j > 0 && a[i - 1] === b[j - 1]) {
       subsequence = a[i - 1] + subsequence;
       i--;
@@ -754,9 +865,14 @@ export function buildKMP(input) {
   if (m === 0) {
     for (let i = 0; i <= n; i++) {
       matches.push(i);
-      add("match", `Empty pattern matches boundary ${i}.`, state({ start: i }), {
-        comparisons,
-      });
+      add(
+        "match",
+        `Empty pattern matches boundary ${i}.`,
+        state({ start: i }),
+        {
+          comparisons,
+        },
+      );
     }
   } else {
     lps[0] = 0;

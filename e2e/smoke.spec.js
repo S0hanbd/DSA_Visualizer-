@@ -241,8 +241,8 @@ test("integer input errors are recoverable and advanced algorithms execute", asy
   await page.getByRole("button", { name: "Apply input", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("integers");
   const finals = {
-    "fractional-knapsack": /Value:/,
-    "job-scheduling": /Total profit/,
+    "fractional-knapsack": /Total value 240/,
+    "job-scheduling": /Total profit \d+/,
     "bellman-ford": /Distance/,
     "floyd-warshall": /From \/ To/,
     "string-matching": /Verified matches/,
