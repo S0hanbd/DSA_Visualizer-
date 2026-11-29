@@ -99,3 +99,16 @@ test("NEXT, PREV, NULL and circular routes stay in bounds and traversal follows 
       check(positions[0], positions[0], "next", true);
     }
 });
+
+test("stack column: node k sits directly below node k-1 and the pending lane is above the top", async () => {
+  const { stackPosition, STACK_PITCH } =
+    await import("../src/logic/linkedListLayout.js");
+  const m = listLayoutMetrics(570, 136);
+  const p = [0, 1, 2].map((slot) => stackPosition({ slot, lane: 0 }, m));
+  assert.ok(p.every((q) => q.x === p[0].x));
+  assert.equal(p[1].y - p[0].y, STACK_PITCH);
+  const pending = stackPosition({ slot: 0, lane: -1 }, m, STACK_PITCH);
+  assert.ok(
+    pending.y + 76 < stackPosition({ slot: 0, lane: 0 }, m, STACK_PITCH).y,
+  );
+});

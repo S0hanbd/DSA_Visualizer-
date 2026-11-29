@@ -5,6 +5,9 @@ import {
   listLayoutMetrics,
   projectListPosition,
   referenceGeometry,
+  stackPosition,
+  stackReferenceGeometry,
+  STACK_PITCH,
   referencePath as pathFor,
   pointOnReference as point,
 } from "../logic/linkedListLayout.js";
@@ -35,6 +38,7 @@ function ListNode({
   step,
   opacity,
   originalIndex,
+  stack,
 }) {
   const isNew = step.newNode === node.id,
     removing = step.removing === node.id;
@@ -140,7 +144,12 @@ function ListNode({
         </text>
       )}
       {!(isNew && !removing && !found) && (
-        <text className="list-index" x={width / 2} y="97" textAnchor="middle">
+        <text
+          className="list-index"
+          x={stack ? width + 12 : width / 2}
+          y={stack ? 44 : 97}
+          textAnchor={stack ? "start" : "middle"}
+        >
           {reachableIndex >= 0
             ? `[${reachableIndex}]`
             : `Original index [${originalIndex}]`}
@@ -183,13 +192,19 @@ export default function LinkedListVisualization({
     ...new Set([...Object.keys(before.nodes), ...Object.keys(graph.nodes)]),
   ];
   const positions = {};
-  const layoutPosition = (layout) => projectListPosition(layout, metrics);
+  // Stack: reserve the allocation row above the top only while a push is pending.
+  const stackShift = (s) =>
+    Object.values(s.layout).some((l) => l.lane < 0) ? STACK_PITCH : 0;
+  const layoutPosition = (layout, s) =>
+    stack
+      ? stackPosition(layout, metrics, stackShift(s))
+      : projectListPosition(layout, metrics);
   allIds.forEach((nodeId) => {
     const target = step.layout[nodeId] ??
       previousStep.layout[nodeId] ?? { slot: 0, lane: 0 };
     const old = previousStep.layout[nodeId] ?? target;
-    const a = layoutPosition(old),
-      b = layoutPosition(target);
+    const a = layoutPosition(old, previousStep),
+      b = layoutPosition(target, step);
     positions[nodeId] = {
       x: mix(a.x, b.x, t),
       y:
@@ -197,7 +212,7 @@ export default function LinkedListVisualization({
         (!before.nodes[nodeId]
           ? (1 - t) * -12
           : !graph.nodes[nodeId]
-            ? t * 12
+            ? t * (stack ? -12 : 12)
             : 0),
     };
   });
@@ -206,7 +221,9 @@ export default function LinkedListVisualization({
     144,
     ...Object.values(positions).map((position) => position.y),
   );
-  const canvasHeight = Math.max(350, lowestNode + 216);
+  const canvasHeight = stack
+    ? Math.max(210, lowestNode + 76 + 64)
+    : Math.max(350, lowestNode + 216);
   const isReturn = (source, target, field) => {
     if (field !== "next" || graph.variant !== "circular" || !target)
       return false;
@@ -219,11 +236,13 @@ export default function LinkedListVisualization({
     );
   };
   const routeReference = (source, target, field) =>
-    referenceGeometry(positions[source], positions[target], field, width, {
-      canvasWidth,
-      returnEdge: isReturn(source, target, field),
-      returnY: lowestNode + 172,
-    });
+    stack
+      ? stackReferenceGeometry(positions[source], positions[target], width)
+      : referenceGeometry(positions[source], positions[target], field, width, {
+          canvasWidth,
+          returnEdge: isReturn(source, target, field),
+          returnY: lowestNode + 172,
+        });
   // A pending node above the head links down-left across the head's centre, so the
   // HEAD label moves right to stay clear of that curve.
   const headUnderPending =
@@ -279,7 +298,11 @@ export default function LinkedListVisualization({
         ref={viewport}
         role="group"
         tabIndex={0}
-        aria-label="Node canvas. The chain continues on the next row when needed."
+        aria-label={
+          stack
+            ? "Node canvas. The stack grows downward from the top."
+            : "Node canvas. The chain continues on the next row when needed."
+        }
       >
         <svg
           className="list-diagram"
@@ -311,11 +334,16 @@ export default function LinkedListVisualization({
           </defs>
           {!allIds.length && (
             <g className="list-empty">
-              <text x={metrics.gutter} y="207" className="list-empty-hint">
-                <tspan x={metrics.gutter}>
+              <text
+                x={stack ? canvasWidth / 2 : metrics.gutter}
+                y={stack ? 130 : 207}
+                textAnchor={stack ? "middle" : "start"}
+                className="list-empty-hint"
+              >
+                <tspan x={stack ? canvasWidth / 2 : metrics.gutter}>
                   {stack ? "An empty stack is ready" : "An empty list is ready"}
                 </tspan>
-                <tspan x={metrics.gutter} dy="23">
+                <tspan x={stack ? canvasWidth / 2 : metrics.gutter} dy="23">
                   {stack ? "for its first push." : "for its first insertion."}
                 </tspan>
               </text>
@@ -342,6 +370,7 @@ export default function LinkedListVisualization({
                 }
                 step={step}
                 opacity={opacity}
+                stack={stack}
               />
             );
           })}
@@ -413,7 +442,21 @@ export default function LinkedListVisualization({
             </g>
           )}
           {(stack ? ["head"] : ["head", "tail"]).map((name, i) =>
-            graph[name] && positions[graph[name]] ? (
+            stack && graph[name] && positions[graph[name]] ? (
+              <g key={name} className="list-external-reference">
+                <text
+                  x={positions[graph[name]].x - 46}
+                  y={positions[graph[name]].y + 43}
+                  textAnchor="middle"
+                >
+                  {top}
+                </text>
+                <path
+                  d={`M${positions[graph[name]].x - 26} ${positions[graph[name]].y + 38} L${positions[graph[name]].x - 3} ${positions[graph[name]].y + 38}`}
+                  markerEnd={`url(#${id}-external)`}
+                />
+              </g>
+            ) : graph[name] && positions[graph[name]] ? (
               <ExternalReference
                 key={name}
                 label={name === "head" ? top : "TAIL"}
@@ -435,8 +478,9 @@ export default function LinkedListVisualization({
               <text
                 key={name}
                 className="list-empty"
-                x={metrics.gutter}
-                y={110 + i * 34}
+                x={stack ? canvasWidth / 2 : metrics.gutter}
+                y={stack ? 70 : 110 + i * 34}
+                textAnchor={stack ? "middle" : undefined}
               >
                 {name === "head" ? top : "TAIL"} → NULL
               </text>
@@ -497,9 +541,10 @@ export default function LinkedListVisualization({
           Named traversal pointer
         </span>
         <span>Indexes show order from {top}</span>
-        {Object.values(positions).some((position) => position.y > 300) && (
-          <span>Follow NEXT to continue on the next row</span>
-        )}
+        {!stack &&
+          Object.values(positions).some((position) => position.y > 300) && (
+            <span>Follow NEXT to continue on the next row</span>
+          )}
       </div>
     </section>
   );

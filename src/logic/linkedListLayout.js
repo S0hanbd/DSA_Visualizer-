@@ -114,3 +114,22 @@ export function pointOnReference({ segments }, t) {
       u ** 3 * p[3].y,
   };
 }
+
+export const STACK_PITCH = 120;
+
+/** Stack mode: one centred column. `shift` reserves the allocation row above the top while a push is pending. */
+export function stackPosition(layout, metrics, shift = 0) {
+  return {
+    x: (metrics.canvasWidth - metrics.nodeWidth) / 2,
+    y: 84 + shift + (layout.slot + layout.lane) * STACK_PITCH,
+  };
+}
+
+/** Straight NEXT arrow from a node's port down to the next node's top edge, or to NULL. */
+export function stackReferenceGeometry(from, to, width) {
+  const start = { x: from.x + width - 24, y: from.y + 49 };
+  const end = to
+    ? { x: to.x + width - 24, y: to.y }
+    : { x: start.x, y: from.y + 76 + 34 };
+  return geometry([line(start, end)]);
+}
