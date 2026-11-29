@@ -4,7 +4,10 @@ import Sidebar from "../components/Sidebar.jsx";
 import CodeViewer from "../components/CodeViewer.jsx";
 import ExecutionSteps from "../components/ExecutionSteps.jsx";
 import ComplexitySummary from "../components/ComplexitySummary.jsx";
-import PlaybackControls from "../components/PlaybackControls.jsx";
+import PlaybackBar from "../components/PlaybackBar.jsx";
+import NarrationPanel from "../components/sim/NarrationPanel.jsx";
+import InputPanel from "../components/sim/InputPanel.jsx";
+import { inputSchemas, toForm, toInput } from "../data/inputSchemas.js";
 import usePlayback from "../hooks/usePlayback.js";
 import {
   advancedBuilders,
@@ -370,19 +373,24 @@ export default function AdvancedPage() {
 }
 function Workspace({ slug }) {
   const algorithm = algorithmMap[slug],
-    example = advancedExamples[slug];
-  const [input, setInput] = useState(() => JSON.stringify(example, null, 2)),
+    example = advancedExamples[slug],
+    schema = inputSchemas[slug];
+  const [form, setForm] = useState(() => toForm(schema, example)),
     [error, setError] = useState("");
   const idle = {
     status: "Ready",
-    explanation: "Edit the validated example, then Run simulation.",
+    explanation: "Edit the inputs, then press Run simulation.",
     markers: {},
   };
   const playback = usePlayback(example, idle);
+  const { dispatch, index, steps, playing, speed, setSpeed, select } = playback;
   const run = () => {
     try {
-      const data = JSON.parse(input);
+      const data = toInput(schema, form);
       const result = advancedBuilders[slug](data);
+      // Drop any unfinished or reviewed run so a new one can always start.
+      dispatch({ type: "cancel", step: idle });
+      dispatch({ type: "live" });
       playback.begin([idle, ...result.steps], data, "Simulation completed");
       setError("");
     } catch (error) {
@@ -393,86 +401,73 @@ function Workspace({ slug }) {
     <div className="mx-auto flex w-full gap-6 px-4 py-8">
       <Sidebar />
       <div className="min-w-0 flex-1 space-y-6">
-        <header className="neo-panel p-6">
-          <p className="muted-label">{algorithm.category}</p>
-          <h1 className="mt-2 text-3xl font-black">{algorithm.title}</h1>
+        <header>
+          <h1 className="text-3xl font-black">{algorithm.title}</h1>
           <p className="mt-3 text-slate-600 dark:text-slate-300">
             {algorithm.description}
           </p>
         </header>
-        <section className="neo-panel p-5 space-y-4">
-          <label className="block font-bold">
-            Simulation input (JSON)
-            <textarea
-              className="mt-2 w-full rounded-xl border border-slate-300 bg-slate-50 dark:bg-slate-800 p-4 font-mono text-sm"
-              rows={9}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              disabled={!playback.canMutate}
+        <InputPanel
+          schema={schema}
+          value={form}
+          onChange={setForm}
+          onRun={run}
+          onLoadExample={() => {
+            setForm(toForm(schema, example));
+            setError("");
+          }}
+          error={error}
+        />
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
+          <div className="min-w-0 space-y-4">
+            <section className="neo-panel space-y-4 p-5">
+              <h2 className="text-xl font-black">Simulation state</h2>
+              <StateView state={playback.step.state} slug={slug} />
+              <div className="flex flex-wrap gap-4 text-sm">
+                {Object.entries(playback.step.metrics ?? {}).map(
+                  ([name, value]) => (
+                    <span key={name}>
+                      {name}: {value}
+                    </span>
+                  ),
+                )}
+              </div>
+            </section>
+            <NarrationPanel
+              narration={playback.step.explanation}
+              isPlaying={playing}
             />
-          </label>
-          <p className="text-sm">
-            Use the example's field names. Limits: 12 items/jobs, 8 graph nodes
-            and 32 directed edges, or 200 text / 80 pattern characters. Item
-            weights must be positive; job deadlines are 1–20. Ties retain input
-            order. Dynamic programming inputs: 0/1 knapsack uses whole-number
-            weights and capacity up to 20, LCS and edit distance take two
-            strings of up to 20 characters, and LIS takes up to 20 integers.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <button
-              className="primary-button"
-              disabled={!playback.canMutate}
-              onClick={run}
-            >
-              Run simulation
-            </button>
-            <button
-              className="soft-button"
-              disabled={!playback.canMutate}
-              onClick={() => {
-                setInput(JSON.stringify(example, null, 2));
-                setError("");
-              }}
-            >
-              Load example
-            </button>
           </div>
-          {error && (
-            <p role="alert" className="text-red-600 dark:text-red-300">
-              {error}
-            </p>
-          )}
-        </section>
-        <PlaybackControls playback={playback} cancelStep={idle} />
-        <section className="neo-panel p-5 space-y-4">
-          <h2 className="text-xl font-black">Simulation state</h2>
-          <StateView state={playback.step.state} slug={slug} />
-          <p role="status" className="font-semibold">
-            {playback.step.explanation}
-          </p>
-          <div className="flex flex-wrap gap-4 text-sm">
-            {Object.entries(playback.step.metrics ?? {}).map(
-              ([name, value]) => (
-                <span key={name}>
-                  {name}: {value}
-                </span>
-              ),
-            )}
-          </div>
-        </section>
-        <div className="grid gap-6 lg:grid-cols-2">
           <CodeViewer
             algorithm={algorithm}
             step={playback.step}
             code={algorithm.code}
           />
-          <ExecutionSteps
-            steps={playback.steps}
-            currentStep={playback.index}
-            onStepClick={playback.select}
-          />
         </div>
+        <PlaybackBar
+          isPlaying={playing}
+          speed={speed}
+          setSpeed={setSpeed}
+          currentStep={index}
+          totalSteps={steps.length}
+          onPrevious={() => select(index - 1)}
+          onPlay={() => dispatch({ type: "play" })}
+          onPause={() => dispatch({ type: "pause" })}
+          onNext={() => select(index + 1)}
+          onReset={() => dispatch({ type: "reset" })}
+          onReplay={() => {
+            dispatch({ type: "reset" });
+            dispatch({ type: "play" });
+          }}
+        />
+        <details className="neo-panel p-2">
+          <summary className="cursor-pointer p-3 font-black">Steps</summary>
+          <ExecutionSteps
+            steps={steps}
+            currentStep={index}
+            onStepClick={select}
+          />
+        </details>
         <ComplexitySummary algorithm={algorithm} />
       </div>
     </div>

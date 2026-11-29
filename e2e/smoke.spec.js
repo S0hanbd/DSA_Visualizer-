@@ -240,25 +240,32 @@ test("integer input errors are recoverable and advanced algorithms execute", asy
   await page.getByLabel("Array values").fill("1.5,2.5");
   await page.getByRole("button", { name: "Apply input", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("integers");
-  for (const slug of [
-    "fractional-knapsack",
-    "job-scheduling",
-    "bellman-ford",
-    "floyd-warshall",
-    "string-matching",
-    "rabin-karp",
-  ]) {
+  const finals = {
+    "fractional-knapsack": /Value:/,
+    "job-scheduling": /Total profit/,
+    "bellman-ford": /Distance/,
+    "floyd-warshall": /From \/ To/,
+    "string-matching": /Verified matches/,
+    "rabin-karp": /Verified matches/,
+  };
+  for (const [slug, final] of Object.entries(finals)) {
     await page.goto(`/algorithm/${slug}`);
     await page
       .getByRole("button", { name: "Run simulation", exact: true })
       .click();
-    await page.getByRole("button", { name: "Finish operation" }).click();
+    const next = page.getByRole("button", { name: "Next step" });
+    while (await next.isEnabled()) await next.click();
+    await expect(page.getByText(final).first()).toBeVisible();
     await expect(
-      page.getByText("Live model — ready for a new operation.", {
-        exact: false,
-      }),
-    ).toBeVisible();
+      page.getByRole("button", { name: "Finish operation" }),
+    ).toHaveCount(0);
   }
+  await page.goto("/algorithm/fractional-knapsack");
+  await page.getByLabel("Items row 1: Weight").fill("-5");
+  await page
+    .getByRole("button", { name: "Run simulation", exact: true })
+    .click();
+  await expect(page.getByRole("alert")).toBeVisible();
 });
 
 test("mobile/tablet/desktop layouts, theme and accessibility smoke", async ({
