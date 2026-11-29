@@ -39,6 +39,8 @@ export default function StepController({
 }) {
   const atStart = currentStep <= 0;
   const atEnd = totalSteps > 0 && currentStep >= totalSteps - 1;
+  // A single idle step has nothing to replay, so it keeps a (disabled) Play.
+  const canReplay = Boolean(onReplay) && totalSteps > 1;
   const multiplier = speedToMultiplier(speed, baseDelay);
   const buttonClass = "soft-button min-h-11 px-4";
 
@@ -98,15 +100,15 @@ export default function StepController({
         <button
           type="button"
           className="primary-button min-h-11 px-5 font-bold"
-          onClick={isPlaying ? onPause : atEnd && onReplay ? onReplay : onPlay}
-          disabled={disabled || (!isPlaying && atEnd && !onReplay)}
+          onClick={isPlaying ? onPause : atEnd && canReplay ? onReplay : onPlay}
+          disabled={disabled || (!isPlaying && atEnd && !canReplay)}
         >
           {isPlaying ? (
             <Pause size={17} aria-hidden="true" />
           ) : (
             <Play size={17} aria-hidden="true" />
           )}
-          {isPlaying ? "Pause" : atEnd && onReplay ? "Replay" : "Play"}
+          {isPlaying ? "Pause" : atEnd && canReplay ? "Replay" : "Play"}
         </button>
         <button
           type="button"

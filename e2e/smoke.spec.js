@@ -189,7 +189,9 @@ test("graph validation, endpoint reconciliation and worker generation remain res
   await page.getByRole("button", { name: /Run Dijkstra/ }).click();
   await page.goto("/algorithm/graph-coloring");
   await expect(
-    page.getByText("Build a graph, choose colors, then Run search."),
+    page
+      .getByRole("region", { name: "Narration" })
+      .getByText("Build a graph, choose colors, then Run search."),
   ).toBeVisible();
   await page.getByRole("button", { name: "Algorithm", exact: true }).click();
   await page
@@ -255,7 +257,7 @@ test("integer input errors are recoverable and advanced algorithms execute", asy
       .click();
     const next = page.getByRole("button", { name: "Next step" });
     while (await next.isEnabled()) await next.click();
-    await expect(page.getByText(final).first()).toBeVisible();
+    await expect(page.getByRole("main").getByText(final).first()).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Finish operation" }),
     ).toHaveCount(0);

@@ -7,13 +7,15 @@ export default function NarrationPanel({ narration, label, isPlaying }) {
         color: "var(--sim-ink)",
         fontFamily: "var(--sim-font-ui)",
       }}
+      role="region"
+      aria-label="Narration"
       aria-live={isPlaying ? "off" : "polite"}
       aria-atomic="true"
     >
       {label && (
         <span
           className="mb-0.5 block text-xs font-bold"
-          style={{ color: "var(--sim-looking)" }}
+          style={{ color: "var(--sim-ink)" }}
         >
           {label}
         </span>
