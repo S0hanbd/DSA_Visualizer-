@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from "framer-motion";
+import Legend from "./sim/Legend.jsx";
 
 function stateAt(index, step, slug) {
   if (slug.includes("search")) {
@@ -360,6 +361,10 @@ export default function ArrayStage({
                   )}
                 </span>
                 <span className="cell-state">
+                  {state === "move" && (
+                    <i aria-hidden="true">{exchange ? "⇄" : "↓"}</i>
+                  )}
+                  {state === "done" && <i aria-hidden="true">✓</i>}
                   {state === "done"
                     ? search
                       ? "found"
@@ -388,16 +393,19 @@ export default function ArrayStage({
           may be returned.
         </p>
       )}
-      <div className="stage-legend" aria-label="Visualization legend">
-        <span className="legend-compare">Comparing</span>
-        <span className="legend-active">
-          {search ? "Candidate interval" : "Active position"}
-        </span>
-        <span className="legend-done">
-          {search ? "Found" : "Final position"}
-        </span>
-        {!search && <span className="legend-move">Swap / shift / write</span>}
-      </div>
+      <Legend
+        entries={[
+          { mark: "looking", label: "Comparing" },
+          {
+            mark: "ring",
+            label: search ? "Low, mid, high or current" : "Pivot, min or key",
+          },
+          ...(search
+            ? [{ mark: "dimmed", label: "Ruled out" }]
+            : [{ mark: "changing", label: "Swap (⇄), shift or write (↓)" }]),
+          { mark: "done", label: search ? "Found" : "Final position" },
+        ]}
+      />
       {duplicates && (
         <p className="interval-caption">
           Small id tags track each original item, including equal values.

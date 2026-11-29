@@ -34,7 +34,8 @@ export function buildBubbleSortSteps(initialArray) {
       index: i,
       comparisons,
       swaps,
-      explanation: `Starting pass ${i + 1} of ${n - 1}`,
+      explanation: `Start pass ${i + 1} of ${n - 1}.`,
+      event: "pass",
       status: "Start Pass",
     });
 
@@ -50,7 +51,11 @@ export function buildBubbleSortSteps(initialArray) {
         index: j,
         comparisons,
         swaps,
-        explanation: `Pass ${i + 1} — comparing index ${j} (${arr[j]}) and ${j + 1} (${arr[j + 1]})`,
+        explanation:
+          arr[j] > arr[j + 1]
+            ? `Compare ${arr[j]} and ${arr[j + 1]}. ${arr[j]} is bigger, so they swap.`
+            : `Compare ${arr[j]} and ${arr[j + 1]}. They are in order, so nothing moves.`,
+        event: "compare",
         status: "Comparing",
       });
 
@@ -70,7 +75,8 @@ export function buildBubbleSortSteps(initialArray) {
           index: j,
           comparisons,
           swaps,
-          explanation: `Swapped! ${leftVal} and ${rightVal} exchanged`,
+          explanation: `${leftVal} and ${rightVal} swapped places.`,
+          event: "swap",
           status: "Swapping",
         });
       }
@@ -87,7 +93,8 @@ export function buildBubbleSortSteps(initialArray) {
       index: n - i - 2,
       comparisons,
       swaps,
-      explanation: `Pass ${i + 1} complete — ${i + 1} element${i > 0 ? "s" : ""} sorted`,
+      explanation: `Pass ${i + 1} is done. ${arr[n - 1 - i]} is now in its final place.`,
+      event: "pass",
       status: "Pass Complete",
     });
     if (!swapped) break;
@@ -104,7 +111,8 @@ export function buildBubbleSortSteps(initialArray) {
     index: -1,
     comparisons,
     swaps,
-    explanation: `Sorted! ${comparisons} comparisons, ${swaps} swaps`,
+    explanation: `Sorted after ${comparisons} comparisons and ${swaps} swaps.`,
+    event: "complete",
     status: "Completed",
   });
 

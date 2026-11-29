@@ -59,12 +59,12 @@ export function buildSelectionSortSteps(input) {
     });
   };
 
-  pushStep(1, "Starting selection sort.", "Ready", 0, -1, { sortedUpTo: 0 });
+  pushStep(1, "Each pass finds the smallest unsorted value and puts it at the front.", "Ready", 0, -1, { sortedUpTo: 0 });
 
   for (let i = 0; i < n - 1; i++) {
     pushStep(
       2,
-      `Beginning pass ${i + 1}: find the minimum in the unsorted part of the array.`,
+      `Pass ${i + 1}: find the smallest value from index ${i} onward.`,
       "Start Pass",
       i + 1,
       i,
@@ -73,7 +73,7 @@ export function buildSelectionSortSteps(input) {
     let minIdx = i;
     pushStep(
       3,
-      `Assume the element at index ${i} is the minimum for now.`,
+      `Start with ${arr[i]} at index ${i} as the smallest so far.`,
       "Set Minimum",
       i + 1,
       i,
@@ -84,7 +84,7 @@ export function buildSelectionSortSteps(input) {
       cmp++;
       pushStep(
         5,
-        `Compare arr[${j}] = ${arr[j]} with the current minimum arr[${minIdx}] = ${arr[minIdx]}.`,
+        `Compare ${arr[j]} with the smallest so far, ${arr[minIdx]}. ${arr[j] < arr[minIdx] ? `${arr[j]} is smaller.` : "No change."}`,
         "Comparing",
         i + 1,
         j,
@@ -95,7 +95,7 @@ export function buildSelectionSortSteps(input) {
         minIdx = j;
         pushStep(
           6,
-          `${arr[j]} is smaller, so index ${j} becomes the new minimum.`,
+          `${arr[j]} at index ${j} is the new smallest.`,
           "New Minimum",
           i + 1,
           j,
@@ -108,8 +108,8 @@ export function buildSelectionSortSteps(input) {
     pushStep(
       9,
       needSwap
-        ? `Minimum found at index ${minIdx}. It needs to move to index ${i}.`
-        : `The element at index ${i} is already the minimum. No swap needed.`,
+        ? `The smallest is ${arr[minIdx]} at index ${minIdx}. It moves to index ${i}.`
+        : `${arr[i]} is already the smallest, so nothing moves.`,
       "Min Found",
       i + 1,
       i,
@@ -117,7 +117,7 @@ export function buildSelectionSortSteps(input) {
     );
 
     if (needSwap) {
-      pushStep(10, `Swap arr[${i}] and arr[${minIdx}].`, "Swapping", i + 1, i, {
+      pushStep(10, `Swap ${arr[i]} and ${arr[minIdx]}.`, "Swapping", i + 1, i, {
         sortedUpTo: i,
         minIdx,
         swapIdx: [i, minIdx],
@@ -128,7 +128,7 @@ export function buildSelectionSortSteps(input) {
       swaps++;
       pushStep(
         10,
-        `Swapped. arr[${i}] is now ${arr[i]}.`,
+        `${arr[i]} is now at index ${i}, in its final place.`,
         "Swapped",
         i + 1,
         i,
@@ -145,7 +145,7 @@ export function buildSelectionSortSteps(input) {
 
   pushStep(
     13,
-    "The array is fully sorted.",
+    "The array is sorted.",
     "Completed",
     Math.max(1, n - 1),
     n - 1,
@@ -185,7 +185,7 @@ export function buildInsertionSortSteps(input) {
 
   pushStep(
     1,
-    "Starting insertion sort. The first element counts as a sorted list of one.",
+    "The first value is a sorted list of one. Insert the rest one at a time.",
     "Ready",
     0,
     -1,
@@ -195,14 +195,14 @@ export function buildInsertionSortSteps(input) {
   for (let i = 1; i < n; i++) {
     pushStep(
       2,
-      `Beginning pass ${i}: pick up arr[${i}] as the key to insert into the sorted part on its left.`,
+      `Pass ${i}: take ${arr[i]} and find its place in the sorted part on its left.`,
       "Start Pass",
       i,
       i,
       { sortedUpTo: i, keyIdx: i },
     );
     const keyVal = arr[i];
-    pushStep(3, `key = arr[${i}] = ${keyVal}.`, "Set Key", i, i, {
+    pushStep(3, `Hold ${keyVal} aside. Its slot is open.`, "Set Key", i, i, {
       sortedUpTo: i,
       keyIdx: i,
     });
@@ -211,7 +211,7 @@ export function buildInsertionSortSteps(input) {
     let holeIdx = i;
     pushStep(
       4,
-      `Start comparing from the end of the sorted part, j = ${j}.`,
+      `Start at the end of the sorted part, index ${j}.`,
       "Start Compare",
       i,
       j,
@@ -222,7 +222,7 @@ export function buildInsertionSortSteps(input) {
       cmp++;
       pushStep(
         5,
-        `Compare arr[${j}] = ${arr[j]} with key = ${keyVal}. Since it is greater, it must move right.`,
+        `Compare ${arr[j]} and ${keyVal}. ${arr[j]} is bigger, so it moves right.`,
         "Comparing",
         i,
         j,
@@ -230,7 +230,7 @@ export function buildInsertionSortSteps(input) {
       );
       pushStep(
         6,
-        `Shift arr[${j}] into the open slot at index ${holeIdx}.`,
+        `Shift ${arr[j]} into the open slot at index ${holeIdx}.`,
         "Shifting",
         i,
         j,
@@ -244,7 +244,7 @@ export function buildInsertionSortSteps(input) {
 
       pushStep(
         7,
-        `Move the pointer left. The open slot is now at index ${holeIdx}.`,
+        `Step left. The open slot is now at index ${holeIdx}.`,
         "Move Pointer",
         i,
         j,
@@ -256,7 +256,7 @@ export function buildInsertionSortSteps(input) {
       cmp++;
       pushStep(
         5,
-        `Compare arr[${j}] = ${arr[j]} with key = ${keyVal}. It is not greater, so the key has found its place.`,
+        `Compare ${arr[j]} and ${keyVal}. ${arr[j]} is not bigger, so ${keyVal} belongs here.`,
         "Comparing",
         i,
         j,
@@ -265,7 +265,7 @@ export function buildInsertionSortSteps(input) {
     } else {
       pushStep(
         5,
-        `Reached the start of the array. The key belongs at the front.`,
+        `Nothing is left to compare, so ${keyVal} goes at the front.`,
         "Comparing",
         i,
         0,
@@ -276,7 +276,7 @@ export function buildInsertionSortSteps(input) {
     arr[holeIdx] = keyVal;
     pushStep(
       9,
-      `Place key = ${keyVal} into the open slot at index ${holeIdx}.`,
+      `Inserted ${keyVal} into the open slot at index ${holeIdx}.`,
       "Inserted",
       i,
       holeIdx,
@@ -286,7 +286,7 @@ export function buildInsertionSortSteps(input) {
 
   pushStep(
     11,
-    "The array is fully sorted.",
+    "The array is sorted.",
     "Completed",
     Math.max(1, n - 1),
     n - 1,
@@ -334,7 +334,7 @@ export function buildLinearSearchSteps(inputArray, target) {
       line: 1,
       pass: 0,
       index: -1,
-      explanation: `Initialize linear search for target ${target}.`,
+      explanation: `Look for ${target}, one value at a time from the left.`,
       status: "Ready",
       comparing: [],
       swapping: [],
@@ -352,7 +352,7 @@ export function buildLinearSearchSteps(inputArray, target) {
         line: 2,
         pass: i + 1,
         index: i,
-        explanation: `Start pass ${i + 1}: check index ${i} (loop condition i < ${n} holds).`,
+        explanation: `Move to index ${i}.`,
         status: "Start Pass",
         comparing: [],
         swapping: [],
@@ -368,7 +368,7 @@ export function buildLinearSearchSteps(inputArray, target) {
         line: 3,
         pass: i + 1,
         index: i,
-        explanation: `Compare arr[${i}] (${arr[i]}) with target (${target}).`,
+        explanation: `Check ${arr[i]} at index ${i}. ${arr[i] === target ? "It matches, so the search stops." : `It is not ${target}, so move on.`}`,
         status: "Comparing",
         comparing: [i],
         swapping: [],
@@ -385,7 +385,7 @@ export function buildLinearSearchSteps(inputArray, target) {
           line: 5,
           pass: i + 1,
           index: i,
-          explanation: `Target found at index ${i}!`,
+          explanation: `Found ${target} at index ${i}.`,
           status: "Found",
           comparing: [],
           swapping: [],
@@ -404,7 +404,7 @@ export function buildLinearSearchSteps(inputArray, target) {
         line: 8,
         pass: n,
         index: -1,
-        explanation: "Loop completed. Target not found in the array.",
+        explanation: `Every value was checked. ${target} is not in the array.`,
         status: "Not Found",
         comparing: [],
         swapping: [],
@@ -456,7 +456,7 @@ export function buildBinarySearchSteps(inputArray, target) {
     makeStep({
       line: 1,
       index: -1,
-      explanation: `Starting Binary Search on the sorted array for target ${target}.`,
+      explanation: `Look for ${target} in the sorted array. Each step halves the range.`,
       status: "Ready",
       comparing: [],
       swapping: [],
@@ -473,7 +473,7 @@ export function buildBinarySearchSteps(inputArray, target) {
     makeStep({
       line: 2,
       index: -1,
-      explanation: `Initializing left boundary to index ${left}.`,
+      explanation: `The range starts at index ${left}.`,
       status: "Init Left",
       comparing: [left],
       swapping: [],
@@ -486,7 +486,7 @@ export function buildBinarySearchSteps(inputArray, target) {
     makeStep({
       line: 3,
       index: -1,
-      explanation: `Initializing right boundary to index ${right}.`,
+      explanation: `The range ends at index ${right}.`,
       status: "Init Right",
       comparing: [right],
       swapping: [],
@@ -505,7 +505,7 @@ export function buildBinarySearchSteps(inputArray, target) {
       makeStep({
         line: 4,
         index: -1,
-        explanation: `Checking loop condition: left (${left}) <= right (${right}).`,
+        explanation: `The range is index ${left} to ${right}. Something is left to search.`,
         status: "Checking Bounds",
         comparing: [left, right],
         swapping: [],
@@ -522,7 +522,7 @@ export function buildBinarySearchSteps(inputArray, target) {
       makeStep({
         line: 5,
         index: mid,
-        explanation: `Calculating mid index: left (${left}) + (right (${right}) - left (${left})) / 2 = ${mid}. Comparing arr[${mid}] = ${sortedArray[mid]} against target ${target}.`,
+        explanation: `The middle is index ${mid}, which holds ${sortedArray[mid]}.`,
         status: "Checking Mid",
         comparing: [left, mid, right],
         swapping: [],
@@ -536,7 +536,7 @@ export function buildBinarySearchSteps(inputArray, target) {
       makeStep({
         line: 6,
         index: mid,
-        explanation: `Is arr[${mid}] (${sortedArray[mid]}) equal to target (${target})?`,
+        explanation: `Does ${sortedArray[mid]} equal ${target}?`,
         status: "Comparing",
         comparing: [left, mid, right],
         swapping: [],
@@ -551,7 +551,7 @@ export function buildBinarySearchSteps(inputArray, target) {
         makeStep({
           line: 7,
           index: mid,
-          explanation: `Target found! arr[${mid}] equals ${target}. Returning index ${mid}.`,
+          explanation: `Found ${target} at index ${mid}. The search stops.`,
           status: "Found",
           comparing: [],
           swapping: [],
@@ -568,7 +568,7 @@ export function buildBinarySearchSteps(inputArray, target) {
       makeStep({
         line: 9,
         index: mid,
-        explanation: `Is arr[${mid}] (${sortedArray[mid]}) less than target (${target})?`,
+        explanation: `No match. Is ${sortedArray[mid]} smaller than ${target}?`,
         status: "Comparing",
         comparing: [left, mid, right],
         swapping: [],
@@ -585,7 +585,7 @@ export function buildBinarySearchSteps(inputArray, target) {
         makeStep({
           line: 10,
           index: mid,
-          explanation: `arr[${mid}] (${sortedArray[mid]}) is less than target (${target}). Search range moves right: left = ${left}.`,
+          explanation: `${sortedArray[mid]} is smaller than ${target}, so drop the left half. The range now starts at index ${left}.`,
           status: "Search Right",
           comparing: [left, right],
           swapping: [],
@@ -601,7 +601,7 @@ export function buildBinarySearchSteps(inputArray, target) {
         makeStep({
           line: 12,
           index: mid,
-          explanation: `arr[${mid}] (${sortedArray[mid]}) is greater than target (${target}). Search range moves left: right = ${right}.`,
+          explanation: `${sortedArray[mid]} is bigger than ${target}, so drop the right half. The range now ends at index ${right}.`,
           status: "Search Left",
           comparing: [left, right],
           swapping: [],
@@ -618,7 +618,7 @@ export function buildBinarySearchSteps(inputArray, target) {
       makeStep({
         line: 15,
         index: -1,
-        explanation: `Search range exhausted (left > right). Target ${target} not found, returning -1.`,
+        explanation: `The range is empty. ${target} is not in the array.`,
         status: "Not Found",
         comparing: [],
         swapping: [],
@@ -673,7 +673,7 @@ export function buildMergeSortSteps(input) {
   pushStep({
     line: 1,
     explanation:
-      "Starting Merge Sort. Merge adjacent sorted runs bottom-up, doubling the run width each pass.",
+      "Start with runs of one value. Each pass merges neighbouring runs into runs twice as long.",
     status: "Ready",
     array: arr,
   });
@@ -684,7 +684,7 @@ export function buildMergeSortSteps(input) {
     pass++;
     pushStep({
       line: 2,
-      explanation: `Pass ${pass}: merging subarrays of width ${width}.`,
+      explanation: `Pass ${pass}: merge neighbouring runs of ${width}.`,
       status: "New Pass",
       array: arr,
     });
@@ -701,7 +701,7 @@ export function buildMergeSortSteps(input) {
       rightBuffer = arr.slice(mid + 1, hi + 1);
       pushStep({
         line: 8,
-        explanation: `Merging left subarray [${lo}…${mid}] and right subarray [${mid + 1}…${hi}].`,
+        explanation: `Merge the run at indexes ${lo} to ${mid} with the run at ${mid + 1} to ${hi}.`,
         status: "Merging",
         array: arr,
         comparing: leftZone,
@@ -719,7 +719,7 @@ export function buildMergeSortSteps(input) {
         comparisons++;
         pushStep({
           line: 13,
-          explanation: `Compare L[${i}]=${L[i]} vs R[${j}]=${R[j]}.`,
+          explanation: `Compare ${L[i]} and ${R[j]}. ${Math.min(L[i], R[j])} is smaller, so it goes next.`,
           status: "Comparing",
           array: arr,
           comparing: [lo + i, mid + 1 + j],
@@ -733,7 +733,7 @@ export function buildMergeSortSteps(input) {
         writes++;
         pushStep({
           line: 14,
-          explanation: `Placed ${arr[k - 1]} at index ${k - 1}.`,
+          explanation: `Write ${arr[k - 1]} to index ${k - 1}.`,
           status: "Placing",
           array: arr,
           swapping: [k - 1],
@@ -745,7 +745,7 @@ export function buildMergeSortSteps(input) {
         writes++;
         pushStep({
           line: 16,
-          explanation: `Copy remaining left element ${arr[k - 1]} to index ${k - 1}.`,
+          explanation: `The left run has leftovers. Copy ${arr[k - 1]} to index ${k - 1}.`,
           status: "Copying",
           array: arr,
           swapping: [k - 1],
@@ -757,7 +757,7 @@ export function buildMergeSortSteps(input) {
         writes++;
         pushStep({
           line: 17,
-          explanation: `Copy remaining right element ${arr[k - 1]} to index ${k - 1}.`,
+          explanation: `The right run has leftovers. Copy ${arr[k - 1]} to index ${k - 1}.`,
           status: "Copying",
           array: arr,
           swapping: [k - 1],
@@ -768,7 +768,7 @@ export function buildMergeSortSteps(input) {
       const merged = Array.from({ length: hi - lo + 1 }, (_, idx) => lo + idx);
       pushStep({
         line: 17,
-        explanation: `Subarray [${lo}…${hi}] merged successfully.`,
+        explanation: `Indexes ${lo} to ${hi} are now in order.`,
         status: "Merged",
         array: arr,
         sorted: merged,
@@ -778,7 +778,7 @@ export function buildMergeSortSteps(input) {
 
   pushStep({
     line: 1,
-    explanation: "Merge Sort complete. Array is fully sorted.",
+    explanation: "The array is sorted.",
     status: "Completed",
     array: arr,
     sorted: Array.from({ length: n }, (_, k) => k),
@@ -830,7 +830,7 @@ export function buildQuickSortSteps(input) {
   pushStep({
     line: 1,
     explanation:
-      "Starting Quick Sort. A pivot is chosen and the array is partitioned around it.",
+      "Pick a pivot, then split the array around it.",
     status: "Ready",
   });
 
@@ -840,7 +840,7 @@ export function buildQuickSortSteps(input) {
     pass++;
     pushStep({
       line: 8,
-      explanation: `Pivot = arr[${high}] = ${pivotVal}. Scanning from index ${low} to ${high - 1}.`,
+      explanation: `The pivot is ${pivotVal}, the last value. Scan indexes ${low} to ${high - 1}.`,
       status: "Pivot Chosen",
       comparing: [high],
       markers: { pivot: high, i: low - 1, low, high },
@@ -850,7 +850,7 @@ export function buildQuickSortSteps(input) {
       comparisons++;
       pushStep({
         line: 10,
-        explanation: `Compare arr[${j}]=${arr[j]} with pivot ${pivotVal}.`,
+        explanation: `Compare ${arr[j]} with the pivot ${pivotVal}. ${arr[j] <= pivotVal ? "It is not bigger, so it joins the left side." : "It is bigger, so it stays on the right."}`,
         status: "Comparing",
         comparing: [j, high],
         markers: { pivot: high, i, j, low, high },
@@ -863,7 +863,7 @@ export function buildQuickSortSteps(input) {
           swaps++;
           pushStep({
             line: 12,
-            explanation: `Value ${movedValue} <= pivot. Swap arr[${i}] and arr[${j}].`,
+            explanation: `${movedValue} is not bigger than the pivot. Swap it with the value at index ${i}.`,
             status: "Swapping",
             comparing: [high],
             swapping: [i, j],
@@ -872,7 +872,7 @@ export function buildQuickSortSteps(input) {
         } else {
           pushStep({
             line: 11,
-            explanation: `arr[${j}]=${arr[j]} <= pivot. i advances to ${i}.`,
+            explanation: `${arr[j]} is already in place on the left side. The boundary moves to index ${i}.`,
             status: "Advancing",
             comparing: [j, high],
             markers: { pivot: high, i, j, low, high },
@@ -886,7 +886,7 @@ export function buildQuickSortSteps(input) {
     sortedSet.add(pivotFinal);
     pushStep({
       line: 15,
-      explanation: `Place pivot ${pivotVal} at its final position index ${pivotFinal}.`,
+      explanation: `Put the pivot ${pivotVal} at index ${pivotFinal}. It is in its final place.`,
       status: "Pivot Placed",
       swapping: [pivotFinal, high],
       sorted: [...sortedSet],
@@ -905,8 +905,8 @@ export function buildQuickSortSteps(input) {
         status: "Base Case",
         explanation:
           low === high
-            ? `Range [${low}…${high}] has one value and needs no partition.`
-            : "This subrange is empty; continue with the next pending range.",
+            ? `Index ${low} holds one value, so there is nothing to split.`
+            : "This range is empty. Move to the next one.",
       });
       continue;
     }
@@ -916,14 +916,14 @@ export function buildQuickSortSteps(input) {
     stack.push([pi + 1, high]);
     pushStep({
       status: "Partition Complete",
-      explanation: `Pivot is settled at ${pi}. Continue with the right subrange, then the left.`,
+      explanation: `The pivot is final at index ${pi}. Do the right range next, then the left.`,
       markers: { low, high, pivot: pi },
     });
   }
 
   pushStep({
     line: 1,
-    explanation: "Quick Sort complete. Array is fully sorted.",
+    explanation: "The array is sorted.",
     status: "Completed",
     sorted: Array.from({ length: arr.length }, (_, k) => k),
   });
@@ -981,7 +981,7 @@ export function buildHeapSortSteps(input) {
     pushStep({
       line: 13,
       event: "sift",
-      explanation: `Start sift-down at index ${root}. Check each child that belongs to the active heap.`,
+      explanation: `Look at index ${root} and its children. The biggest should be the parent.`,
       status: "Heapifying",
       comparing: [root, ...(l < size ? [l] : []), ...(r < size ? [r] : [])],
       sorted: Array.from({ length: n - size }, (_, k) => size + k),
@@ -991,7 +991,7 @@ export function buildHeapSortSteps(input) {
       pushStep({
         line: 13,
         status: "Heapifying",
-        explanation: `Compare child ${arr[l]} at index ${l} with candidate ${arr[largest]} at index ${largest}.`,
+        explanation: `Compare ${arr[l]} with ${arr[largest]}. ${arr[l] > arr[largest] ? `${arr[l]} is bigger, so it is the largest so far.` : `${arr[largest]} stays the largest.`}`,
         comparing: [largest, l],
         sorted: Array.from({ length: n - size }, (_, k) => size + k),
       });
@@ -1003,7 +1003,7 @@ export function buildHeapSortSteps(input) {
         line: 13,
         event: "compareRight",
         status: "Heapifying",
-        explanation: `Compare child ${arr[r]} at index ${r} with candidate ${arr[largest]} at index ${largest}.`,
+        explanation: `Compare ${arr[r]} with ${arr[largest]}. ${arr[r] > arr[largest] ? `${arr[r]} is bigger, so it is the largest so far.` : `${arr[largest]} stays the largest.`}`,
         comparing: [largest, r],
         sorted: Array.from({ length: n - size }, (_, k) => size + k),
       });
@@ -1014,7 +1014,7 @@ export function buildHeapSortSteps(input) {
       swaps++;
       pushStep({
         line: 17,
-        explanation: `Swap arr[${root}]=${arr[largest]} with arr[${largest}]=${arr[root]} to restore heap property.`,
+        explanation: `Swap index ${root} and index ${largest}. ${arr[root]} is bigger, so it moves up.`,
         status: "Swapping",
         swapping: [root, largest],
         sorted: Array.from({ length: n - size }, (_, k) => size + k),
@@ -1027,7 +1027,7 @@ export function buildHeapSortSteps(input) {
   pushStep({
     line: 2,
     explanation:
-      "Building max-heap by heapifying from the last non-leaf down to root.",
+      "First build a max-heap, so every parent is bigger than its children.",
     status: "Build Heap",
   });
   for (let i = Math.floor(n / 2) - 1; i >= 0; i--) {
@@ -1038,7 +1038,7 @@ export function buildHeapSortSteps(input) {
   pushStep({
     line: 5,
     explanation:
-      "Max-heap built! The largest element is now at the root (index 0).",
+      "The heap is built. The largest value is at index 0.",
     status: "Heap Ready",
     comparing: [0],
   });
@@ -1048,7 +1048,7 @@ export function buildHeapSortSteps(input) {
     pass++;
     pushStep({
       line: 6,
-      explanation: `Extract max: swap arr[0]=${arr[0]} with arr[${i}]=${arr[i]}. Place ${arr[0]} at its sorted position.`,
+      explanation: `Move the largest value, ${arr[0]}, to index ${i}. It is now in its final place.`,
       status: "Extracting Max",
       event: "extract",
       swapping: [0, i],
@@ -1061,7 +1061,7 @@ export function buildHeapSortSteps(input) {
       line: 6,
       status: "Extracted",
       event: "extract",
-      explanation: `${arr[i]} is now at final index ${i}. Restore the remaining heap.`,
+      explanation: `${arr[i]} is fixed at index ${i}. Rebuild the heap from the rest.`,
       swapping: [0, i],
       sorted: Array.from({ length: n - i }, (_, k) => i + k),
     });
@@ -1071,7 +1071,7 @@ export function buildHeapSortSteps(input) {
   heapSize = 0;
   pushStep({
     line: 1,
-    explanation: "Heap Sort complete. Array is fully sorted.",
+    explanation: "The array is sorted.",
     status: "Completed",
     sorted: Array.from({ length: n }, (_, k) => k),
   });
@@ -1116,7 +1116,7 @@ export function buildShellSortSteps(input) {
   pushStep({
     line: 1,
     explanation:
-      "Starting Shell Sort. Elements are sorted with a decreasing gap until gap = 1 (insertion sort).",
+      "Sort values that are a gap apart, then shrink the gap until it is 1.",
     status: "Ready",
   });
 
@@ -1125,7 +1125,7 @@ export function buildShellSortSteps(input) {
     pass++;
     pushStep({
       line: 2,
-      explanation: `Gap = ${gap}. Comparing elements ${gap} positions apart.`,
+      explanation: `The gap is ${gap}. Sort values that are ${gap} positions apart.`,
       status: "New Gap",
       markers: { gap },
     });
@@ -1134,7 +1134,7 @@ export function buildShellSortSteps(input) {
       const temp = arr[i];
       pushStep({
         line: 4,
-        explanation: `Pick arr[${i}] = ${temp} as the key to insert.`,
+        explanation: `Pick up ${temp} at index ${i}. It will be inserted into its gap sequence.`,
         status: "Pick Key",
         comparing: [i],
         markers: { gap },
@@ -1145,7 +1145,7 @@ export function buildShellSortSteps(input) {
         comparisons++;
         pushStep({
           line: 7,
-          explanation: `arr[${j - gap}]=${arr[j - gap]} > key=${temp}. Shift arr[${j - gap}] to index ${j}.`,
+          explanation: `${arr[j - gap]} is bigger than ${temp}, so it shifts to index ${j}.`,
           status: "Shifting",
           comparing: [j - gap],
           swapping: [j, j - gap],
@@ -1160,7 +1160,7 @@ export function buildShellSortSteps(input) {
         comparisons++;
         pushStep({
           line: 7,
-          explanation: `arr[${j - gap}]=${arr[j - gap]} <= key=${temp}. Stop shifting.`,
+          explanation: `${arr[j - gap]} is not bigger than ${temp}, so shifting stops.`,
           status: "Comparing",
           comparing: [j - gap, j],
           markers: { gap },
@@ -1170,7 +1170,7 @@ export function buildShellSortSteps(input) {
       arr[j] = temp;
       pushStep({
         line: 9,
-        explanation: `Place key=${temp} at index ${j}.`,
+        explanation: `Put ${temp} down at index ${j}.`,
         status: "Placed",
         swapping: [j],
         markers: { gap },
@@ -1181,7 +1181,7 @@ export function buildShellSortSteps(input) {
 
   pushStep({
     line: 1,
-    explanation: "Shell Sort complete. Array is fully sorted.",
+    explanation: "The array is sorted.",
     status: "Completed",
     sorted: Array.from({ length: n }, (_, k) => k),
   });
@@ -1252,7 +1252,7 @@ export function buildCountingSortSteps(input) {
   pass = 1;
   pushStep({
     line: 2,
-    explanation: `Phase 1: Count frequencies. Max value = ${max}, count array size = ${max + 1}.`,
+    explanation: `Step 1: count how often each value appears. The largest value is ${max}.`,
     status: "Counting",
   });
   for (let i = 0; i < n; i++) {
@@ -1261,7 +1261,7 @@ export function buildCountingSortSteps(input) {
     writes++;
     pushStep({
       line: 3,
-      explanation: `Count arr[${i}]=${arr[i]}. count[${arr[i]}] is now ${count[arr[i]]}.`,
+      explanation: `Read ${arr[i]}. Its count is now ${count[arr[i]]}.`,
       status: "Counting",
       comparing: [i],
       markers: { phase: 1, countIndex: arr[i] },
@@ -1273,7 +1273,7 @@ export function buildCountingSortSteps(input) {
   pushStep({
     line: 5,
     explanation:
-      "Phase 2: Build prefix sums so each count[i] stores the position of i in output.",
+      "Step 2: add the counts up, so each count shows where its value ends in the output.",
     status: "Prefix Sum",
   });
   for (let i = 1; i <= max; i++) {
@@ -1281,7 +1281,7 @@ export function buildCountingSortSteps(input) {
     writes++;
     pushStep({
       line: 6,
-      explanation: `count[${i}] += count[${i - 1}] → count[${i}] = ${count[i]}. (Cumulative frequency up to ${i})`,
+      explanation: `Add the count for ${i - 1} to the count for ${i}. ${count[i]} values are ${i} or less.`,
       status: "Prefix Sum",
       markers: { phase: 2, countIndex: i },
     });
@@ -1293,7 +1293,7 @@ export function buildCountingSortSteps(input) {
   pushStep({
     line: 8,
     explanation:
-      "Phase 3: Build the sorted output array by placing each element at its counted position.",
+      "Step 3: place each value at its counted position in the output.",
     status: "Reconstruct",
   });
   for (let i = n - 1; i >= 0; i--) {
@@ -1306,7 +1306,7 @@ export function buildCountingSortSteps(input) {
     reads++;
     pushStep({
       line: 9,
-      explanation: `Place arr[${i}]=${val} at output[${pos}]. count[${val}] decremented to ${count[val]}.`,
+      explanation: `Put ${val} at output index ${pos}. The count for ${val} drops to ${count[val]}.`,
       status: "Placing",
       comparing: [i],
       swapping: [pos],
@@ -1321,7 +1321,7 @@ export function buildCountingSortSteps(input) {
   pushStep({
     line: 11,
     explanation:
-      "Counting Sort complete. Output array copied back to input array.",
+      "The output is copied back. The array is sorted.",
     status: "Completed",
     sorted: Array.from({ length: n }, (_, k) => k),
   });
@@ -1381,7 +1381,7 @@ export function buildRadixSortSteps(input) {
   pushStep({
     line: 1,
     explanation:
-      "Starting Radix Sort. The array is sorted digit by digit, from the least significant digit (LSD) to the most significant.",
+      "Sort one digit at a time, starting with the units digit.",
     status: "Ready",
   });
 
@@ -1404,7 +1404,7 @@ export function buildRadixSortSteps(input) {
             : `10^${Math.log10(exp)}`;
     pushStep({
       line: 3,
-      explanation: `Pass ${digitPass}: Sort by the ${digitName} digit (divisor = ${exp}).`,
+      explanation: `Pass ${digitPass}: sort by the ${digitName} digit.`,
       status: "New Digit Pass",
       markers: { exp, digitPass },
     });
@@ -1417,7 +1417,7 @@ export function buildRadixSortSteps(input) {
       writes++;
       pushStep({
         line: 11,
-        explanation: `arr[${i}]=${arr[i]} → ${digitName} digit = ${digit}. count[${digit}] = ${count[digit]}.`,
+        explanation: `The ${digitName} digit of ${arr[i]} is ${digit}. The count for ${digit} is now ${count[digit]}.`,
         status: "Counting",
         comparing: [i],
         markers: { exp, digitPass, countIndex: digit },
@@ -1431,7 +1431,7 @@ export function buildRadixSortSteps(input) {
     }
     pushStep({
       line: 13,
-      explanation: `Built prefix sums for digit ${digitName}. Positions are now determined.`,
+      explanation: `The counts are added up. Each ${digitName} digit now has its output positions.`,
       status: "Prefix Sum",
       markers: { exp, digitPass },
     });
@@ -1447,7 +1447,7 @@ export function buildRadixSortSteps(input) {
       reads++;
       pushStep({
         line: 15,
-        explanation: `Place arr[${i}]=${arr[i]} (digit=${digit}) at output position ${pos}.`,
+        explanation: `Put ${arr[i]} (digit ${digit}) at output index ${pos}.`,
         status: "Placing",
         comparing: [i],
         swapping: [pos],
@@ -1461,7 +1461,7 @@ export function buildRadixSortSteps(input) {
     }
     pushStep({
       line: 17,
-      explanation: `Pass ${digitPass} complete. Array sorted by ${digitName} digit.`,
+      explanation: `Pass ${digitPass} is done. The array is ordered by the ${digitName} digit.`,
       status: "Pass Done",
       sorted: [],
       markers: { exp, digitPass },
@@ -1472,7 +1472,7 @@ export function buildRadixSortSteps(input) {
 
   pushStep({
     line: 1,
-    explanation: "Radix Sort complete. Array is fully sorted.",
+    explanation: "The array is sorted.",
     status: "Completed",
     sorted: Array.from({ length: n }, (_, k) => k),
   });

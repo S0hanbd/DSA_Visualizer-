@@ -4,6 +4,7 @@ import { ArrowLeft, Code2, History, SlidersHorizontal } from "lucide-react";
 import CodeViewer from "../components/CodeViewer.jsx";
 import ComplexitySummary from "../components/ComplexitySummary.jsx";
 import PlaybackBar from "../components/PlaybackBar.jsx";
+import NarrationPanel from "../components/sim/NarrationPanel.jsx";
 import ExecutionSteps from "../components/ExecutionSteps.jsx";
 import StatsPanel from "../components/StatsPanel.jsx";
 import ArrayStage from "../components/ArrayStage.jsx";
@@ -37,11 +38,13 @@ function ArrayLearningPage({ algorithm }) {
   const [currentStep, setCurrentStep] = useState(0),
     [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(600);
-  const [showCode, setShowCode] = useState(false),
+  // Wide screens show the code beside the stage; narrower ones keep the "Show code" disclosure.
+  const [showCode, setShowCode] = useState(
+      () => window.matchMedia?.("(min-width: 1280px)").matches ?? false,
+    ),
     [showHistory, setShowHistory] = useState(false),
     [showDetails, setShowDetails] = useState(false);
-  const [allHistory, setAllHistory] = useState(false),
-    [language, setLanguage] = useState("cpp");
+  const [allHistory, setAllHistory] = useState(false);
   const steps = useMemo(
     () =>
       presentArrayTrace(buildSimulationSteps(array, algorithm, target), slug),
@@ -94,10 +97,6 @@ function ArrayLearningPage({ algorithm }) {
       setInputError(error.message);
     }
   };
-  const explanation =
-    step.status === "Not Found"
-      ? `Every candidate has been ruled out. ${target} is not in this array.`
-      : step.explanation;
 
   return (
     <div className="array-learning">
@@ -211,13 +210,12 @@ function ArrayLearningPage({ algorithm }) {
             scale={Math.max(...array, 1)}
             original={array}
           />
-          <div
-            className="current-explanation"
-            aria-live={isPlaying ? "off" : "polite"}
-            aria-atomic="true"
-          >
-            <span className="step-heading">{step.status}</span>
-            <p>{explanation}</p>
+          <div className="current-explanation">
+            <NarrationPanel
+              narration={step.explanation}
+              label={step.status}
+              isPlaying={isPlaying}
+            />
           </div>
           <div className="learning-metrics">
             {arrayMetrics(step, slug).map(([label, value]) => (
@@ -246,28 +244,7 @@ function ArrayLearningPage({ algorithm }) {
         </section>
         {showCode && (
           <aside className="learning-code" aria-label="Code panel">
-            <label>
-              Code view
-              <select
-                value={language}
-                onChange={(event) => setLanguage(event.target.value)}
-              >
-                <option value="cpp">C++</option>
-                <option value="pseudo">Pseudocode</option>
-              </select>
-            </label>
-            {language === "cpp" ? (
-              <CodeViewer algorithm={algorithm} step={step} clean />
-            ) : (
-              <div className="pseudocode">
-                <h2>Pseudocode</h2>
-                <pre>{guide.pseudo}</pre>
-                <p>
-                  Overview of this implementation. Choose C++ to follow the
-                  current statement.
-                </p>
-              </div>
-            )}
+            <CodeViewer algorithm={algorithm} step={step} clean />
           </aside>
         )}
       </div>

@@ -28,10 +28,15 @@ test("all eleven pages use the disclosed workspace and stay within five viewport
         page.getByRole("region", { name: "Simulation workspace" }),
         `${slug} should render its workspace at ${width}px`,
       ).toBeVisible();
+      // At 1280px and up the code sits beside the stage; below that it is disclosed.
+      const wide = width >= 1280;
       await expect(
-        page.getByRole("button", { name: "Show code", exact: true }),
+        page.getByRole("button", {
+          name: wide ? "Hide code" : "Show code",
+          exact: true,
+        }),
       ).toBeVisible();
-      await expect(page.getByLabel("Code panel")).toHaveCount(0);
+      await expect(page.getByLabel("Code panel")).toHaveCount(wide ? 1 : 0);
       await expect(
         page.getByRole("group", { name: "Execution history" }),
       ).toHaveCount(0);
@@ -56,6 +61,7 @@ test("all eleven pages use the disclosed workspace and stay within five viewport
 test("binary search explicitly sorts applied input, preserves drafts and supports results/replay/reset", async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
   await page.goto("/algorithm/binary-search");
   await page.getByText("Edit input", { exact: true }).click();
   await page.getByLabel("Array values", { exact: true }).fill("42,11,42,18");
@@ -91,8 +97,6 @@ test("binary search explicitly sorts applied input, preserves drafts and support
   await page.getByRole("button", { name: "Show code", exact: true }).click();
   await expect(page.getByLabel("Code panel")).toBeVisible();
   await expect(page.getByLabel("Code panel")).not.toContainText("@");
-  await page.getByLabel("Code view").selectOption("pseudo");
-  await expect(page.locator(".pseudocode")).toContainText("low");
 });
 
 test("algorithm-specific teaching lanes agree with real steps and can be rewound", async ({
@@ -116,7 +120,7 @@ test("algorithm-specific teaching lanes agree with real steps and can be rewound
     const steps = buildSimulationSteps(example, algorithmMap[slug], 73);
     const index = steps.findIndex((step) => step.status === status);
     await seek(page, index);
-    await expect(page.locator(".current-explanation .step-heading")).toHaveText(
+    await expect(page.locator(".current-explanation span")).toHaveText(
       status,
     );
     const teachingState = page.locator(selector).filter({ hasText: text }).first();

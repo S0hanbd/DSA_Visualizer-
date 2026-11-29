@@ -1,160 +1,30 @@
 import { motion, AnimatePresence } from "framer-motion";
+import Legend from "./sim/Legend.jsx";
 
-const LEGENDS = {
-  "bubble-sort": [
-    { color: "text-blue-600 dark:text-cyan-300", label: "Unsorted" },
-    { color: "text-orange-700 dark:text-orange-300", label: "Comparing" },
-    { color: "text-red-700 dark:text-red-300", label: "Swapping" },
-    { color: "text-emerald-700 dark:text-emerald-300", label: "Sorted" },
-  ],
-  "selection-sort": [
-    { color: "text-blue-600 dark:text-cyan-300", label: "Unsorted" },
-    {
-      color: "text-indigo-700 dark:text-indigo-300 dark:text-indigo-400",
-      label: "Scanning",
-    },
-    { color: "text-amber-700 dark:text-amber-300", label: "Current Minimum" },
-    { color: "text-red-700 dark:text-red-300", label: "Swapping" },
-    { color: "text-emerald-700 dark:text-emerald-300", label: "Sorted" },
-  ],
-  "insertion-sort": [
-    { color: "text-blue-600 dark:text-cyan-300", label: "Unsorted" },
-    {
-      color: "text-indigo-700 dark:text-indigo-300 dark:text-indigo-400",
-      label: "Comparing",
-    },
-    { color: "text-amber-700 dark:text-amber-300", label: "Key / Hole" },
-    { color: "text-red-700 dark:text-red-300", label: "Shifting Right" },
-    { color: "text-emerald-700 dark:text-emerald-300", label: "Sorted" },
-  ],
-  "merge-sort": [
-    { color: "text-blue-600 dark:text-cyan-300", label: "Unsorted" },
-    { color: "text-violet-700 dark:text-violet-300", label: "Left Subarray" },
-    { color: "text-pink-700 dark:text-pink-300", label: "Right Subarray" },
-    { color: "text-red-700 dark:text-red-300", label: "Placing" },
-    { color: "text-emerald-700 dark:text-emerald-300", label: "Merged" },
-  ],
-  "quick-sort": [
-    { color: "text-blue-600 dark:text-cyan-300", label: "Unsorted" },
-    { color: "text-amber-700 dark:text-amber-300", label: "Pivot" },
-    { color: "text-orange-700 dark:text-orange-300", label: "Comparing" },
-    { color: "text-red-700 dark:text-red-300", label: "Swapping" },
-    { color: "text-emerald-700 dark:text-emerald-300", label: "Pivot Placed" },
-  ],
-  "heap-sort": [
-    { color: "text-blue-600 dark:text-cyan-300", label: "Unsorted" },
-    {
-      color: "text-orange-700 dark:text-orange-300",
-      label: "Heapifying (children)",
-    },
-    { color: "text-amber-700 dark:text-amber-300", label: "Root / Max" },
-    { color: "text-red-700 dark:text-red-300", label: "Swapping" },
-    {
-      color: "text-emerald-700 dark:text-emerald-300",
-      label: "Extracted (Sorted)",
-    },
-  ],
-  "shell-sort": [
-    { color: "text-blue-600 dark:text-cyan-300", label: "Unsorted" },
-    {
-      color: "text-indigo-700 dark:text-indigo-300 dark:text-indigo-400",
-      label: "Comparing (gap)",
-    },
-    { color: "text-amber-700 dark:text-amber-300", label: "Key Element" },
-    { color: "text-red-700 dark:text-red-300", label: "Shifting" },
-    { color: "text-emerald-700 dark:text-emerald-300", label: "Sorted" },
-  ],
-  "counting-sort": [
-    { color: "text-blue-600 dark:text-cyan-300", label: "Unsorted" },
-    {
-      color: "text-indigo-700 dark:text-indigo-300 dark:text-indigo-400",
-      label: "Counting",
-    },
-    { color: "text-red-700 dark:text-red-300", label: "Placing" },
-    { color: "text-emerald-700 dark:text-emerald-300", label: "Sorted" },
-  ],
-  "radix-sort": [
-    { color: "text-blue-600 dark:text-cyan-300", label: "Unsorted" },
-    {
-      color: "text-indigo-700 dark:text-indigo-300 dark:text-indigo-400",
-      label: "Reading Digit",
-    },
-    { color: "text-red-700 dark:text-red-300", label: "Placing" },
-    { color: "text-emerald-700 dark:text-emerald-300", label: "Sorted" },
-  ],
-};
+const LEGEND = [
+  { mark: "looking", label: "Comparing" },
+  { mark: "ring", label: "Pivot, min or key" },
+  { mark: "changing", label: "Swap, shift or write" },
+  { mark: "done", label: "Sorted" },
+];
 
-function colorFor(index, step, slug) {
-  const sorted = step.sorted ?? [];
-  const comparing = step.comparing ?? [];
-  const swapping = step.swapping ?? [];
-
-  switch (slug) {
-    case "selection-sort":
-      if (sorted.includes(index)) return "from-emerald-400 to-emerald-600";
-      if (swapping.includes(index)) return "from-red-400 to-red-600";
-      if (step.minIdx === index) return "from-amber-400 to-amber-600";
-      if (comparing.includes(index))
-        return "from-indigo-400 to-indigo-600 dark:from-indigo-300 dark:to-indigo-500";
-      return "from-blue-400 to-blue-600 dark:from-cyan-300 dark:to-blue-500";
-
-    case "insertion-sort":
-      if (sorted.includes(index)) return "from-emerald-400 to-emerald-600";
-      if (swapping.includes(index)) return "from-red-400 to-red-600";
-      if (step.keyIdx === index) return "from-amber-400 to-amber-600";
-      if (comparing.includes(index))
-        return "from-indigo-400 to-indigo-600 dark:from-indigo-300 dark:to-indigo-500";
-      return "from-blue-400 to-blue-600 dark:from-cyan-300 dark:to-blue-500";
-
-    case "merge-sort":
-      if (sorted.includes(index)) return "from-emerald-400 to-emerald-600";
-      // comparing = left subarray, swapping (before actual swap) = right subarray
-      // In merge-sort we repurpose comparing=leftZone, swapping=rightZone for the merge announce step
-      if (step.status === "Merging") {
-        if (comparing.includes(index)) return "from-violet-400 to-violet-600";
-        if (swapping.includes(index)) return "from-pink-400 to-pink-600";
-      }
-      if (swapping.includes(index)) return "from-red-400 to-red-600";
-      if (comparing.includes(index)) return "from-violet-400 to-violet-600";
-      return "from-blue-400 to-blue-600 dark:from-cyan-300 dark:to-blue-500";
-
-    case "quick-sort":
-      if (sorted.includes(index)) return "from-emerald-400 to-emerald-600";
-      if (swapping.includes(index)) return "from-red-400 to-red-600";
-      if (step.markers?.pivot === index) return "from-amber-400 to-amber-600";
-      if (comparing.includes(index)) return "from-orange-300 to-orange-500";
-      return "from-blue-400 to-blue-600 dark:from-cyan-300 dark:to-blue-500";
-
-    case "heap-sort":
-      if (sorted.includes(index)) return "from-emerald-400 to-emerald-600";
-      if (swapping.includes(index)) return "from-red-400 to-red-600";
-      if (comparing[0] === index) return "from-amber-400 to-amber-600"; // root
-      if (comparing.includes(index)) return "from-orange-300 to-orange-500"; // children
-      return "from-blue-400 to-blue-600 dark:from-cyan-300 dark:to-blue-500";
-
-    case "shell-sort":
-      if (sorted.includes(index)) return "from-emerald-400 to-emerald-600";
-      if (swapping.includes(index)) return "from-red-400 to-red-600";
-      if (step.status === "Pick Key" && comparing.includes(index))
-        return "from-amber-400 to-amber-600";
-      if (comparing.includes(index))
-        return "from-indigo-400 to-indigo-600 dark:from-indigo-300 dark:to-indigo-500";
-      return "from-blue-400 to-blue-600 dark:from-cyan-300 dark:to-blue-500";
-
-    case "counting-sort":
-    case "radix-sort":
-      if (sorted.includes(index)) return "from-emerald-400 to-emerald-600";
-      if (swapping.includes(index)) return "from-red-400 to-red-600";
-      if (comparing.includes(index))
-        return "from-indigo-400 to-indigo-600 dark:from-indigo-300 dark:to-indigo-500";
-      return "from-blue-400 to-blue-600 dark:from-cyan-300 dark:to-blue-500";
-
-    default: // bubble-sort and fallback
-      if (sorted.includes(index)) return "from-emerald-400 to-emerald-600";
-      if (swapping.includes(index)) return "from-red-400 to-red-600";
-      if (comparing.includes(index)) return "from-orange-300 to-orange-500";
-      return "from-blue-400 to-blue-600 dark:from-cyan-300 dark:to-blue-500";
+// Three state colors from tokens.css; the pivot, minimum and key are a ring, not a color.
+function barState(index, step, slug) {
+  if (step.sorted?.includes(index)) return { color: "done", glyph: "✓" };
+  if (step.swapping?.includes(index)) return { color: "changing", glyph: "⇄" };
+  if (step.comparing?.includes(index)) {
+    const marked =
+      step.minIdx === index ||
+      step.keyIdx === index ||
+      step.markers?.pivot === index ||
+      (slug === "heap-sort" && step.comparing[0] === index);
+    return marked ? { ring: true } : { color: "looking" };
   }
+  const ring =
+    step.minIdx === index ||
+    step.keyIdx === index ||
+    step.markers?.pivot === index;
+  return { ring };
 }
 
 function ExtraBadge({ step, slug }) {
@@ -214,7 +84,6 @@ export default function VisualizationBars({ step, algorithm }) {
   const values = step.array;
   const max = Math.max(...values, 1);
   const slug = algorithm?.slug;
-  const legend = LEGENDS[slug] ?? LEGENDS["bubble-sort"];
 
   return (
     <section className="neo-panel p-5">
@@ -246,7 +115,7 @@ export default function VisualizationBars({ step, algorithm }) {
           return values.map((value, index) => {
             occurrences[value] = (occurrences[value] || 0) + 1;
             const itemKey = `${value}-${occurrences[value] - 1}`;
-            const barColor = colorFor(index, step, slug);
+            const { color, ring, glyph } = barState(index, step, slug);
             return (
               <motion.div
                 key={itemKey}
@@ -261,10 +130,17 @@ export default function VisualizationBars({ step, algorithm }) {
                     opacity: 1,
                   }}
                   transition={{ type: "spring", stiffness: 160, damping: 20 }}
-                  className={`w-full max-w-12 rounded-t-2xl bg-gradient-to-t ${barColor} shadow-sm dark:brightness-125`}
+                  className="w-full max-w-12 rounded-t-2xl"
+                  style={{
+                    background: color
+                      ? `var(--sim-${color})`
+                      : "var(--sim-ink-muted)",
+                    outline: ring ? "2px solid var(--sim-ink)" : undefined,
+                    outlineOffset: 2,
+                  }}
                 />
                 <span className="text-xs font-black text-slate-600 dark:text-slate-300">
-                  {value}
+                  {glyph} {value}
                 </span>
                 <span className="text-[10px] font-bold text-slate-600 dark:text-slate-300">
                   [{index}]
@@ -318,13 +194,7 @@ export default function VisualizationBars({ step, algorithm }) {
           </div>
         ))}
 
-      <div className="mt-4 flex flex-wrap gap-x-4 gap-y-1.5 text-xs font-bold">
-        {legend.map(({ color, label }) => (
-          <span key={label} className={color}>
-            {label}
-          </span>
-        ))}
-      </div>
+      <Legend entries={LEGEND} />
     </section>
   );
 }
