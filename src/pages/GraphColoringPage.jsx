@@ -383,7 +383,7 @@ export default function GraphColoringPage() {
                                 setNumColors(c);
                                 setActiveTab("Algorithm");
                               }}
-                              className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all ${numColors === c ? "bg-emerald-500 text-white shadow-md" : "bg-slate-200 text-slate-600 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-400"}`}
+                              className={`flex-1 py-2 rounded-lg text-sm font-bold transition-all ${numColors === c ? "bg-emerald-700 text-white shadow-md" : "bg-slate-200 text-slate-600 hover:bg-slate-300 dark:bg-slate-800 dark:text-slate-400"}`}
                             >
                               {c} Colors
                             </button>
