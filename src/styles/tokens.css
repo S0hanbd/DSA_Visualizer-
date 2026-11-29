@@ -1,0 +1,43 @@
+/* Simulation tokens: the "worked example on squared paper" system (docs/ux-report.md §2).
+   Only three state colors exist; every other state is a mark (ring, dashed deps, ✕, ✓, dimmed).
+   Palette validated with the dataviz validator (--pairs all) against #ffffff and #0f172a. */
+
+:root {
+  --sim-paper: #ffffff;
+  --sim-grid: #f8fafc;
+  --sim-ink: #0f172a;
+  --sim-ink-muted: #475569;
+  --sim-rule: #cbd5e1;
+
+  --sim-looking: #257de0;
+  --sim-changing: #f47230;
+  --sim-done: #00b894;
+
+  --sim-looking-tint: color-mix(in srgb, var(--sim-looking) 14%, transparent);
+  --sim-changing-tint: color-mix(in srgb, var(--sim-changing) 16%, transparent);
+  --sim-done-tint: color-mix(in srgb, var(--sim-done) 16%, transparent);
+  --sim-dimmed-opacity: 0.35;
+
+  --sim-font-ui: "Atkinson Hyperlegible", Inter, ui-sans-serif, system-ui, sans-serif;
+  --sim-font-code: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --sim-step-duration: 180ms;
+}
+
+:root.dark {
+  --sim-paper: #0f172a;
+  --sim-grid: #0b1222;
+  --sim-ink: #e2e8f0;
+  --sim-ink-muted: #94a3b8;
+  --sim-rule: #334155;
+
+  --sim-looking: #338ced;
+  --sim-changing: #e76624;
+  --sim-done: #00a888;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sim-step-duration: 0ms;
+  }
+}
