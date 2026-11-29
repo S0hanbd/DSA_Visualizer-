@@ -10,6 +10,8 @@ import {
   advancedBuilders,
   advancedExamples,
 } from "../logic/advancedSimulations.js";
+import GridView from "../components/sim/GridView.jsx";
+import Legend from "../components/sim/Legend.jsx";
 import { algorithmMap } from "../data/algorithms.js";
 
 const display = (value) =>
@@ -53,62 +55,36 @@ function Table({ headers, rows }) {
 }
 const cellBase =
   "flex h-9 min-w-9 items-center justify-center rounded border px-2 font-mono text-sm";
-const keyOf = ([r, c]) => `${r},${c}`;
-/** Reusable 2D DP grid: highlights the active cell, its dependencies and the traced path. */
+/** DP state -> GridView: active cell is looking, dependencies are deps, traced path is done. */
 function DpTable({ state }) {
-  const active = state.active ? keyOf(state.active) : null,
-    deps = new Set((state.deps ?? []).map(keyOf)),
-    path = new Set((state.path ?? []).map(keyOf));
+  const keys = (list) => (list ?? []).map(([r, c]) => `${r},${c}`);
+  const marks = {
+    looking: keys(state.active ? [state.active] : []),
+    deps: keys(state.deps),
+    done: keys(state.path),
+  };
   return (
     <div className="space-y-3">
-      <div
-        className="overflow-x-auto rounded-xl bg-slate-100 dark:bg-slate-800 p-4"
-        aria-label="Dynamic programming table"
-      >
-        <div
-          className="grid min-w-max gap-1"
-          style={{
-            gridTemplateColumns: `max-content repeat(${state.colLabels.length}, minmax(2.25rem, 1fr))`,
-          }}
-        >
-          <span className="p-1 text-xs">{state.corner}</span>
-          {state.colLabels.map((label, j) => (
-            <span key={j} className="p-1 text-center text-xs font-bold">
-              {label}
-            </span>
-          ))}
-          {state.rowLabels.map((label, i) => [
-            <span key={`r${i}`} className="p-1 text-xs font-bold">
-              {label}
-            </span>,
-            ...state.colLabels.map((_, j) => {
-              const key = keyOf([i, j]),
-                value = state.table[i][j];
-              const tone =
-                key === active
-                  ? "border-blue-500 bg-blue-100 dark:bg-blue-900"
-                  : deps.has(key)
-                    ? "border-amber-500 bg-amber-100 dark:bg-amber-900/40"
-                    : path.has(key)
-                      ? "border-emerald-500 bg-emerald-100 dark:bg-emerald-900/30"
-                      : "border-slate-300 dark:border-slate-700";
-              return (
-                <span
-                  key={key}
-                  className={`${cellBase} ${tone}`}
-                  aria-label={`Row ${i}, column ${j}: ${value ?? "not computed"}`}
-                >
-                  {value ?? ""}
-                </span>
-              );
-            }),
-          ])}
-        </div>
-      </div>
-      <p className="text-xs">
-        Blue: cell being computed · Amber: cells it depends on · Green: traced
-        solution.
-      </p>
+      <GridView
+        rows={state.table}
+        rowHeaders={state.rowLabels}
+        colHeaders={state.colLabels}
+        corner={state.corner}
+        marks={marks}
+        arrows={
+          marks.looking.length
+            ? marks.deps.map((from) => ({ from, to: marks.looking[0] }))
+            : []
+        }
+        caption="Dynamic programming table"
+      />
+      <Legend
+        entries={[
+          { mark: "looking", label: "cell being computed" },
+          { mark: "deps", label: "cells it depends on" },
+          { mark: "done", label: "traced solution" },
+        ]}
+      />
     </div>
   );
 }
@@ -180,8 +156,8 @@ function KmpView({ state }) {
   return (
     <div className="space-y-4">
       <p className="text-sm">
-        ASCII byte indices; overlapping matches are included. The LPS table
-        lets the pattern slide forward without re-reading the text.
+        ASCII byte indices; overlapping matches are included. The LPS table lets
+        the pattern slide forward without re-reading the text.
       </p>
       <div
         className="overflow-x-auto rounded-xl bg-slate-100 dark:bg-slate-800 p-4"
