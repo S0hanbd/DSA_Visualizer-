@@ -205,6 +205,33 @@ test("graph validation, endpoint reconciliation and worker generation remain res
   await expect(page.getByText(/cancelled · limit/)).toBeVisible();
 });
 
+test("graph canvas keeps every node in view on load and after a resize", async ({
+  page,
+}) => {
+  const nodesOutside = () =>
+    page.evaluate(() => {
+      const svg = document.querySelector("#dotted-pattern").closest("svg");
+      const box = svg.getBoundingClientRect();
+      return [...svg.querySelectorAll("g circle")].filter((circle) => {
+        const r = circle.getBoundingClientRect();
+        return (
+          r.left < box.left ||
+          r.right > box.right ||
+          r.top < box.top ||
+          r.bottom > box.bottom
+        );
+      }).length;
+    });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  for (const slug of ["dijkstra", "topological-sort"]) {
+    await page.goto(`/algorithm/${slug}`);
+    await expect(page.locator("#dotted-pattern")).toBeAttached();
+    await expect.poll(nodesOutside).toBe(0);
+  }
+  await page.setViewportSize({ width: 1100, height: 900 });
+  await expect.poll(nodesOutside).toBe(0);
+});
+
 test("integer input errors are recoverable and advanced algorithms execute", async ({
   page,
 }) => {

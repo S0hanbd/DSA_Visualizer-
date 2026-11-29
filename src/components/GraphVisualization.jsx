@@ -112,6 +112,15 @@ export default function GraphVisualization({
   // eslint-disable-next-line react-hooks/exhaustive-deps -- depending on `nodes` would refit on every drag
   useEffect(fitToView, [nodeIds]);
 
+  // Refit when the canvas itself resizes (sidebar toggle, window resize, phone rotation).
+  const fitRef = useRef(fitToView);
+  fitRef.current = fitToView;
+  useEffect(() => {
+    const observer = new ResizeObserver(() => fitRef.current());
+    observer.observe(containerRef.current);
+    return () => observer.disconnect();
+  }, []);
+
   const markers = step?.markers || {};
   const activeNode = markers.activeNode;
   const checkingNode = markers.checkingNode;
