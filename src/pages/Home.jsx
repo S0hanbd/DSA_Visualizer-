@@ -18,7 +18,17 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import AlgorithmCard from "../components/AlgorithmCard.jsx";
 import TopicDirectory from "../components/TopicDirectory.jsx";
 import SearchBar from "../components/SearchBar.jsx";
-import { algorithms, categories } from "../data/algorithms.js";
+import { algorithmMap, algorithms, categories } from "../data/algorithms.js";
+
+// One featured card per topic, so every topic is on the first screen; the linked-list stack sits beside the array stack.
+const featured = categories
+  .flatMap((category) =>
+    category.name === "Stack"
+      ? category.algorithms
+      : category.algorithms.slice(0, 1),
+  )
+  .map((slug) => algorithmMap[slug])
+  .filter((algorithm) => algorithm && !algorithm.comingSoon);
 import { buildBubbleSortSteps } from "../logic/bubbleSortSimulation.js";
 
 const categoryOptions = [
@@ -74,7 +84,7 @@ export default function Home() {
 
   const visibleAlgorithms = useMemo(() => {
     if (query || selectedCategory !== "All") return filtered;
-    return showAll ? filtered : filtered.slice(0, 12);
+    return showAll ? filtered : featured;
   }, [query, selectedCategory, filtered, showAll]);
 
   const generateRandomPreview = useCallback(() => {
