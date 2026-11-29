@@ -52,10 +52,22 @@ export function buildStackTrace(model, operation, value, operationId) {
     });
   }
   const summary = SUMMARY[operation](subject);
+  // The shared list trace ends with list wording ("Insertion complete. The list..."); say it as a stack.
+  const below = model.nodes[model.nodes[model.head]?.next]?.value;
+  const closing = {
+    push: `Push complete. ${subject} is on top, and the stack holds ${model.size + 1} values.`,
+    pop: `Pop complete. ${subject} is removed. ${below === undefined ? "The stack is now empty." : `${below} is the new top.`}`,
+    peek: `The top is ${subject}. Peek leaves the stack unchanged.`,
+  }[operation];
   return {
     ...trace,
     summary,
     result: subject,
-    steps: trace.steps.map((step) => ({ ...step, summary, stack: operation })),
+    steps: trace.steps.map((step, i, all) => ({
+      ...step,
+      summary,
+      stack: operation,
+      ...(i === all.length - 1 ? { explanation: closing } : {}),
+    })),
   };
 }

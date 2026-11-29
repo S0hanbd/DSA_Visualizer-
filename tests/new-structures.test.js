@@ -301,3 +301,18 @@ test("new structure sources define an anchor for every step event", () => {
       assert.ok(anchors[event], `${slug}: ${event}`);
   }
 });
+
+test("linked stack ends each operation with stack wording", async () => {
+  const { buildStackTrace, createStackModel } =
+    await import("../src/logic/linkedStackTrace.js");
+  const last = (model, op, value) =>
+    buildStackTrace(model, op, value, 1).steps.at(-1).explanation;
+  const two = createStackModel([12, 7]);
+  assert.match(
+    last(createStackModel([7]), "push", 12),
+    /12 is on top, and the stack holds 2 values/,
+  );
+  assert.match(last(two, "pop"), /12 is removed\. 7 is the new top/);
+  assert.match(last(createStackModel([7]), "pop"), /The stack is now empty/);
+  assert.match(last(two, "peek"), /The top is 12/);
+});

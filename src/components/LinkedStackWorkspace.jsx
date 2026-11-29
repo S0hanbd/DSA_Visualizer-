@@ -80,7 +80,9 @@ export default function LinkedStackWorkspace({ algorithm }) {
               onChange={(event) => setValue(event.target.value)}
               inputMode="numeric"
               disabled={!canMutate}
-              aria-invalid={Boolean(error) && /integer|between|number/i.test(error)}
+              aria-invalid={
+                Boolean(error) && /integer|between|number/i.test(error)
+              }
             />
             <small>Whole numbers, 0–9999</small>
           </label>
@@ -138,11 +140,12 @@ export default function LinkedStackWorkspace({ algorithm }) {
             <span className="list-eyebrow">
               {pending ? "Operation in progress" : "Current stack"}
             </span>
-            <h2>{step.summary}</h2>
+            <h2>{pending ? step.summary : "Your current stack"}</h2>
           </div>
           <span className="list-operation-status">{step.status}</span>
         </div>
         <LinkedListVisualization
+          stack
           step={step}
           previousStep={playback.previousStep}
           progress={playback.progress}

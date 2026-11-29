@@ -155,6 +155,8 @@ export default function LinkedListVisualization({
   step,
   previousStep = step,
   progress = 1,
+  // A stack is a singly linked list read from its head: label it TOP and drop TAIL.
+  stack = false,
 }) {
   const id = useId().replace(/:/g, ""),
     reduce = useReducedMotion();
@@ -240,10 +242,13 @@ export default function LinkedListVisualization({
     : lastNext === graph.head
       ? "HEAD"
       : `${graph.nodes[lastNext].value} (cycle)`;
+  const top = stack ? "TOP" : "HEAD";
   const chain = order.length
-    ? `HEAD → ${order.map((nodeId) => graph.nodes[nodeId].value).join(" → ")} → ${terminal}`
-    : "HEAD → NULL";
-  const summary = `${chain}; TAIL → ${graph.nodes[graph.tail]?.value ?? "NULL"}`;
+    ? `${top} → ${order.map((nodeId) => graph.nodes[nodeId].value).join(" → ")} → ${terminal}`
+    : `${top} → NULL`;
+  const summary = stack
+    ? chain
+    : `${chain}; TAIL → ${graph.nodes[graph.tail]?.value ?? "NULL"}`;
   const travel =
     step.changed?.traversal && raw < 1 && positions[step.changed.id]
       ? point(
@@ -307,9 +312,11 @@ export default function LinkedListVisualization({
           {!allIds.length && (
             <g className="list-empty">
               <text x={metrics.gutter} y="207" className="list-empty-hint">
-                <tspan x={metrics.gutter}>An empty list is ready</tspan>
+                <tspan x={metrics.gutter}>
+                  {stack ? "An empty stack is ready" : "An empty list is ready"}
+                </tspan>
                 <tspan x={metrics.gutter} dy="23">
-                  for its first insertion.
+                  {stack ? "for its first push." : "for its first insertion."}
                 </tspan>
               </text>
             </g>
@@ -405,14 +412,14 @@ export default function LinkedListVisualization({
               </text>
             </g>
           )}
-          {["head", "tail"].map((name, i) =>
+          {(stack ? ["head"] : ["head", "tail"]).map((name, i) =>
             graph[name] && positions[graph[name]] ? (
               <ExternalReference
                 key={name}
-                label={name.toUpperCase()}
+                label={name === "head" ? top : "TAIL"}
                 position={positions[graph[name]]}
                 offset={
-                  graph.head === graph.tail
+                  graph.head === graph.tail && !stack
                     ? name === "head"
                       ? 38
                       : width - 35
@@ -431,7 +438,7 @@ export default function LinkedListVisualization({
                 x={metrics.gutter}
                 y={110 + i * 34}
               >
-                {name.toUpperCase()} → NULL
+                {name === "head" ? top : "TAIL"} → NULL
               </text>
             ),
           )}
@@ -489,7 +496,7 @@ export default function LinkedListVisualization({
           <i className="current" />
           Named traversal pointer
         </span>
-        <span>Indexes show order from HEAD</span>
+        <span>Indexes show order from {top}</span>
         {Object.values(positions).some((position) => position.y > 300) && (
           <span>Follow NEXT to continue on the next row</span>
         )}
