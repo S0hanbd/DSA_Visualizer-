@@ -175,7 +175,7 @@ A key for the marks that a view above it uses.
 
 | name      | type                       | default | description                                                                                                                                                                   |
 | --------- | -------------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `entries` | array of `{ mark, label }` | none    | One swatch and label per entry. `mark` is a name from `MARK_KEYS`. `"deps"` uses the dependency style. Glyphs are shown for `changing` (⇄), `done` (✓) and `crossed` (✕) only |
+| `entries` | array of `{ mark, label, glyph? }` | none    | One swatch (an optional `glyph` replaces the default one) and label per entry. `mark` is a name from `MARK_KEYS`. `"deps"` uses the dependency style. Glyphs are shown for `changing` (⇄), `done` (✓) and `crossed` (✕) only |
 
 ## Tokens
 

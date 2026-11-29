@@ -284,9 +284,9 @@ const floyd = `vector<vector<double>> floydWarshall(vector<vector<double>> d) {
 const naive = `vector<int> findMatches(const string& text,const string& pattern) {
     vector<int> matches;int n=text.size(),m=pattern.size(); // @start
     if(m==0) {for(int i=0;i<=n;i++)matches.push_back(i);return matches;}
-    for(int i=0;i+m<=n;i++) {
+    for(int i=0;i+m<=n;i++) { // @slide
         int j=0;
-        while(j<m && text[i+j]==pattern[j])j++; // @compare
+        while(j<m && text[i+j]==pattern[j])j++; // @compare @mismatch
         if(j==m) matches.push_back(i); // @match
     }
     return matches; // @complete
@@ -300,11 +300,11 @@ const rabin = `vector<int> rabinKarp(const string& text,const string& pattern) {
     for(int j=0;j<m;j++){ph=(ph*base+(unsigned char)pattern[j])%mod;wh=(wh*base+(unsigned char)text[j])%mod;}
     for(int i=0;i+m<=n;i++) {
         if(wh==ph) { // @hash
-            int j=0;while(j<m && text[i+j]==pattern[j])j++; // @compare
+            int j=0;while(j<m && text[i+j]==pattern[j])j++; // @compare @mismatch
             if(j==m)matches.push_back(i); // @match
             // Equal hashes with unequal characters are collisions; reject them. @collision
         }
-        if(i+m<n)wh=((((wh-(unsigned char)text[i]*power)%mod+mod)*base)+(unsigned char)text[i+m])%mod;
+        if(i+m<n)wh=((((wh-(unsigned char)text[i]*power)%mod+mod)*base)+(unsigned char)text[i+m])%mod; // @slide
     }
     return matches; // @complete
 }`;
@@ -355,7 +355,7 @@ const kmpSource = `vector<int> kmp(const string& text,const string& pattern) {
         lps[i]=k; // @lps
     }
     for(int i=0,j=0;i<n;i++) {
-        while(j>0 && text[i]!=pattern[j]) j=lps[j-1]; // @fallback
+        while(j>0 && text[i]!=pattern[j]) j=lps[j-1]; // @fallback @mismatch @slide
         if(text[i]==pattern[j]) j++; // @compare
         if(j==m) {matches.push_back(i-m+1);j=lps[j-1];} // @match
     }

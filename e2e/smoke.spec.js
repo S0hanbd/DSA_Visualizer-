@@ -247,8 +247,8 @@ test("integer input errors are recoverable and advanced algorithms execute", asy
     "job-scheduling": /Total profit \d+/,
     "bellman-ford": /Distance/,
     "floyd-warshall": /From \/ To/,
-    "string-matching": /Verified matches/,
-    "rabin-karp": /Verified matches/,
+    "string-matching": /Matches found/,
+    "rabin-karp": /Matches found/,
   };
   for (const [slug, final] of Object.entries(finals)) {
     await page.goto(`/algorithm/${slug}`);

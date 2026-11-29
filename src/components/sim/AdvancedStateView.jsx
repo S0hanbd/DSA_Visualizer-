@@ -1,6 +1,7 @@
 import GridView from "./GridView.jsx";
 import ItemsView from "./ItemsView.jsx";
 import Legend from "./Legend.jsx";
+import StringMatchView from "./StringMatchView.jsx";
 
 const display = (value) =>
   value === Infinity
@@ -10,8 +11,6 @@ const display = (value) =>
       : typeof value === "number"
         ? Number(value.toFixed(4))
         : value;
-const cellBase =
-  "flex h-9 min-w-9 items-center justify-center rounded border px-2 font-mono text-sm";
 /** DP state -> GridView: active cell is looking, dependencies are deps, traced path is done. */
 function DpTable({ state }) {
   const keys = (list) => (list ?? []).map(([r, c]) => `${r},${c}`);
@@ -102,105 +101,6 @@ function LisView({ state }) {
           Length: {state.length} · Sequence: [{state.sequence.join(", ")}]
         </p>
       )}
-    </div>
-  );
-}
-function KmpView({ state }) {
-  const lpsPhase = state.phase === "lps",
-    textIndex = !lpsPhase && state.active ? state.active[0] : null,
-    patternIndex = state.active ? state.active[1] : null;
-  const cell = (tone) => `${cellBase} w-9 ${tone}`;
-  return (
-    <div className="space-y-4">
-      <p className="text-sm">
-        ASCII byte indices; overlapping matches are included. The LPS table lets
-        the pattern slide forward without re-reading the text.
-      </p>
-      <div
-        className="overflow-x-auto rounded-xl bg-slate-100 dark:bg-slate-800 p-4"
-        aria-label="Text and pattern alignment"
-      >
-        <div className="min-w-max space-y-1">
-          <div className="flex gap-1">
-            {[...state.text].map((c, i) => (
-              <span
-                key={i}
-                className={cell(
-                  i === textIndex
-                    ? "border-blue-500 bg-blue-100 dark:bg-blue-900"
-                    : !lpsPhase &&
-                        i >= state.start &&
-                        i < state.start + state.length
-                      ? "border-amber-500 bg-amber-100 dark:bg-amber-900/40"
-                      : "border-slate-300 dark:border-slate-700",
-                )}
-              >
-                {c === " " ? "␣" : c}
-              </span>
-            ))}
-          </div>
-          <div className="flex gap-1">
-            {!lpsPhase &&
-              Array.from({ length: Math.max(0, state.start) }, (_, i) => (
-                <span key={`s${i}`} className="w-9" aria-hidden="true" />
-              ))}
-            {[...state.pattern].map((c, j) => (
-              <span
-                key={j}
-                className={cell(
-                  j === patternIndex
-                    ? "border-blue-500 bg-blue-100 dark:bg-blue-900"
-                    : "border-slate-300 dark:border-slate-700",
-                )}
-              >
-                {c === " " ? "␣" : c}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="overflow-x-auto" aria-label="LPS failure table">
-        <table className="text-left text-sm">
-          <tbody>
-            <tr>
-              <th className="p-2 pr-4" scope="row">
-                Pattern
-              </th>
-              {[...state.pattern].map((c, j) => (
-                <td key={j} className="p-2 font-mono">
-                  {c === " " ? "␣" : c}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <th className="p-2 pr-4" scope="row">
-                Index
-              </th>
-              {[...state.pattern].map((_, j) => (
-                <td key={j} className="p-2">
-                  {j}
-                </td>
-              ))}
-            </tr>
-            <tr>
-              <th className="p-2 pr-4" scope="row">
-                LPS
-              </th>
-              {state.lps.map((value, j) => (
-                <td
-                  key={j}
-                  className={`p-2 font-bold ${j === patternIndex && lpsPhase ? "bg-blue-100 dark:bg-blue-900" : ""}`}
-                >
-                  {value ?? "·"}
-                </td>
-              ))}
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p className="font-bold">
-        Verified matches: [{state.matches.join(", ")}]
-      </p>
     </div>
   );
 }
@@ -295,7 +195,7 @@ function MatrixView({ state, rows, rowHeaders, corner, caption, note }) {
     </>
   );
 }
-export default function StateView({ state, slug }) {
+export default function StateView({ state, slug, metrics }) {
   if (!state)
     return <p>Load the example or edit the input, then Run simulation.</p>;
   if (state.kind === "dp")
@@ -306,7 +206,6 @@ export default function StateView({ state, slug }) {
       </>
     );
   if (slug === "lis") return <LisView state={state} />;
-  if (slug === "kmp") return <KmpView state={state} />;
   if (slug === "fractional-knapsack") return <KnapsackView state={state} />;
   if (slug === "job-scheduling") return <JobsView state={state} />;
   if (slug === "bellman-ford")
@@ -331,40 +230,5 @@ export default function StateView({ state, slug }) {
         note="Ringed cells are row k and column k, the only cells that feed this round."
       />
     );
-  return (
-    <div className="space-y-4">
-      <p className="text-sm">
-        ASCII byte indices; overlapping matches are included. An empty pattern
-        matches every boundary.
-      </p>
-      <div
-        className="overflow-x-auto rounded-xl bg-slate-100 dark:bg-slate-800 p-4"
-        aria-label="Text window"
-      >
-        <div className="flex min-w-max gap-1">
-          {[...state.text].map((c, i) => (
-            <span
-              key={i}
-              className={`flex flex-col items-center rounded border px-2 py-1 ${i >= state.start && i < state.start + state.length ? "border-blue-500 bg-blue-100 dark:bg-blue-900" : "border-slate-300"}`}
-            >
-              <span className="text-xs">{i}</span>
-              <span className="font-mono font-bold">{c === " " ? "␣" : c}</span>
-            </span>
-          ))}
-        </div>
-      </div>
-      <p>
-        Pattern:{" "}
-        <code className="break-all">{JSON.stringify(state.pattern)}</code>
-      </p>
-      {state.windowHash !== undefined && (
-        <p>
-          Window hash: {state.windowHash} · Pattern hash: {state.patternHash}
-        </p>
-      )}
-      <p className="font-bold">
-        Verified matches: [{state.matches.join(", ")}]
-      </p>
-    </div>
-  );
+  return <StringMatchView state={state} slug={slug} metrics={metrics} />;
 }

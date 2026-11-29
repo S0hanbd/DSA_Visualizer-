@@ -9,16 +9,16 @@ export default function Legend({ entries }) {
       className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs"
       style={{ color: "var(--sim-ink)", fontFamily: "var(--sim-font-ui)" }}
     >
-      {entries.map(({ mark, label }) => {
+      {entries.map(({ mark, label, glyph }) => {
         const m = { [mark === "deps" ? "dep" : mark]: true };
         return (
-          <li key={mark} className="flex items-center gap-1.5">
+          <li key={label} className="flex items-center gap-1.5">
             <span
               aria-hidden="true"
               className={`inline-flex h-4 w-4 items-center justify-center rounded text-[10px] ${markClass(m)}`}
               style={markStyle(m)}
             >
-              {GLYPH[mark] ?? ""}
+              {glyph ?? GLYPH[mark] ?? ""}
             </span>
             {label}
           </li>

@@ -480,8 +480,31 @@ function matchBuilder(input, rolling) {
     matches = [],
     { steps, add } = recorder();
   let comparisons = 0,
-    collisions = 0;
-  const state = (start = 0) => ({ text, pattern, matches, start, length: m });
+    collisions = 0,
+    hashComparisons = 0,
+    windowHash = null,
+    patternHash = null,
+    power = 1,
+    slide = null;
+  const D = 256,
+    Q = 101,
+    ch = (c) => (c === " " ? "space" : c);
+  // matched = characters of the current window already known equal; mismatch/confirmed flag one event each.
+  const state = (start = 0, extra = {}) => ({
+    text,
+    pattern,
+    matches,
+    start,
+    length: m,
+    active: null,
+    matched: 0,
+    mismatch: false,
+    confirmed: false,
+    ...(rolling ? { windowHash, patternHash, d: D, q: Q, power, slide } : {}),
+    ...extra,
+  });
+  const metrics = () =>
+    rolling ? { comparisons, hashComparisons, collisions } : { comparisons };
   add(
     "start",
     `${rolling ? "Rabin–Karp (base 256, modulus 101)" : "Naive matching"} checks every possible position and includes overlapping matches.`,
@@ -495,62 +518,99 @@ function matchBuilder(input, rolling) {
       });
     }
   } else if (m <= n) {
-    let power = 1;
-    for (let i = 1; i < m; i++) power = (power * 256) % 101;
-    const patternHash = stringHash(pattern);
-    let windowHash = stringHash(text.slice(0, m));
+    for (let i = 1; i < m; i++) power = (power * D) % Q;
+    patternHash = stringHash(pattern);
+    windowHash = stringHash(text.slice(0, m));
     for (let i = 0; i <= n - m; i++) {
       let equal = true;
-      if (rolling)
+      if (rolling) {
+        hashComparisons++;
         add(
           "hash",
-          `Window ${i}: hash ${windowHash}; pattern hash ${patternHash}.`,
-          { ...state(i), windowHash, patternHash },
-          { comparisons, collisions },
+          `Window ${i}: window hash ${windowHash}, pattern hash ${patternHash}. ${windowHash === patternHash ? "They are equal, so check the characters." : "They differ, so skip this window."}`,
+          state(i),
+          metrics(),
         );
+      }
       if (!rolling || windowHash === patternHash) {
         for (let j = 0; j < m; j++) {
           comparisons++;
+          const same = text[i + j] === pattern[j],
+            pair = `text[${i + j}] ${ch(text[i + j])} with pattern[${j}] ${ch(pattern[j])}`;
           add(
             "compare",
-            `Compare text[${i + j}] with pattern[${j}].`,
-            { ...state(i), active: [i + j, j] },
-            { comparisons, collisions },
+            `Compare ${pair}.${same ? " They match, so move to the next character." : ""}`,
+            state(i, { active: [i + j, j], matched: j }),
+            metrics(),
           );
-          if (text[i + j] !== pattern[j]) {
+          if (!same) {
             equal = false;
+            add(
+              "mismatch",
+              `text[${i + j}] ${ch(text[i + j])} and pattern[${j}] ${ch(pattern[j])} differ, so window ${i} is not a match.`,
+              state(i, { active: [i + j, j], matched: j, mismatch: true }),
+              metrics(),
+            );
             break;
           }
         }
         if (equal) {
           matches.push(i);
-          add("match", `Verified match at index ${i}.`, state(i), {
-            comparisons,
-            collisions,
-          });
+          add(
+            "match",
+            `Verified match at index ${i}. All ${m} characters are equal.`,
+            state(i, { matched: m, confirmed: true }),
+            metrics(),
+          );
         } else if (rolling) {
           collisions++;
           add(
             "collision",
-            "Equal hashes were a collision; character verification rejected the candidate.",
+            "The hashes were equal but the characters differ. This is a hash collision, so the window is rejected.",
             state(i),
-            { comparisons, collisions },
+            metrics(),
           );
         }
       }
-      if (rolling && i < n - m)
-        windowHash =
-          ((((windowHash - text.charCodeAt(i) * power) % 101) + 101) * 256 +
-            text.charCodeAt(i + m)) %
-          101;
+      if (i < n - m) {
+        if (rolling) {
+          const before = windowHash;
+          windowHash =
+            ((((windowHash - text.charCodeAt(i) * power) % Q) + Q) * D +
+              text.charCodeAt(i + m)) %
+            Q;
+          slide = {
+            from: i,
+            before,
+            out: text.charCodeAt(i),
+            outChar: text[i],
+            inc: text.charCodeAt(i + m),
+            incChar: text[i + m],
+            after: windowHash,
+          };
+        }
+        add(
+          "slide",
+          rolling
+            ? `Slide the pattern from index ${i} to ${i + 1}. Drop ${ch(text[i])}, add ${ch(text[i + m])}. The new window hash is ${windowHash}.`
+            : `Slide the pattern from index ${i} to ${i + 1}.`,
+          state(i + 1),
+          metrics(),
+        );
+      }
     }
   }
-  const result = { ...state(), comparisons, collisions };
+  const result = {
+    ...state(),
+    comparisons,
+    collisions,
+    hashComparisons,
+  };
   add(
     "complete",
     `Complete: ${matches.length} matches at [${matches.join(", ")}].`,
     result,
-    { comparisons, collisions },
+    metrics(),
   );
   return { steps, result: structuredClone(result) };
 }
@@ -855,8 +915,13 @@ export function buildKMP(input) {
     length: m,
     phase: "search",
     active: null,
+    matched: 0,
+    mismatch: false,
+    confirmed: false,
+    lpsUsed: null,
     ...extra,
   });
+  const ch = (c) => (c === " " ? "space" : c);
   add(
     "start",
     "KMP first builds the LPS table: for each pattern prefix, the longest proper prefix that is also a suffix. It then scans the text without moving backwards.",
@@ -893,20 +958,35 @@ export function buildKMP(input) {
         const equal = text[i] === pattern[j];
         add(
           "compare",
-          `Compare text[${i}] "${text[i]}" with pattern[${j}] "${pattern[j]}": ${equal ? "equal" : "different"}.`,
-          state({ start: i - j, active: [i, j] }),
+          `Compare text[${i}] ${ch(text[i])} with pattern[${j}] ${ch(pattern[j])}.${equal ? " They match, so move to the next character." : ""}`,
+          state({ start: i - j, active: [i, j], matched: j }),
           { comparisons },
         );
         if (equal) {
           j++;
           break;
         }
-        if (j === 0) break;
+        add(
+          "mismatch",
+          `text[${i}] ${ch(text[i])} and pattern[${j}] ${ch(pattern[j])} differ.`,
+          state({ start: i - j, active: [i, j], matched: j, mismatch: true }),
+          { comparisons },
+        );
+        if (j === 0) {
+          if (i < n - 1)
+            add(
+              "slide",
+              `Nothing has matched yet, so slide the pattern past text[${i}] to index ${i + 1}.`,
+              state({ start: i + 1 }),
+              { comparisons },
+            );
+          break;
+        }
         const next = lps[j - 1];
         add(
           "fallback",
-          `Mismatch after ${j} matched characters; fall back to lps[${j - 1}] = ${next} instead of re-reading the text.`,
-          state({ start: i - next, active: [i, next] }),
+          `${j} characters matched. lps[${j - 1}] = ${next}, so slide the pattern to index ${i - next} and keep ${next} matched without re-reading the text.`,
+          state({ start: i - next, matched: next, lpsUsed: j - 1 }),
           { comparisons },
         );
         j = next;
@@ -915,11 +995,23 @@ export function buildKMP(input) {
         matches.push(i - m + 1);
         add(
           "match",
-          `Full match at index ${i - m + 1}; continue from lps[${m - 1}] = ${lps[m - 1]} to allow overlaps.`,
-          state({ start: i - m + 1, active: [i, m - 1] }),
+          `Full match at index ${i - m + 1}. All ${m} characters are equal.`,
+          state({
+            start: i - m + 1,
+            active: [i, m - 1],
+            matched: m,
+            confirmed: true,
+          }),
           { comparisons },
         );
         j = lps[m - 1];
+        if (i < n - 1)
+          add(
+            "fallback",
+            `To find overlapping matches, slide the pattern to index ${i + 1 - j}. lps[${m - 1}] = ${j} characters stay matched.`,
+            state({ start: i + 1 - j, matched: j, lpsUsed: m - 1 }),
+            { comparisons },
+          );
       }
     }
   }
@@ -980,8 +1072,8 @@ export const advancedExamples = {
       { source: "B", target: "C", weight: -1 },
     ],
   },
-  "string-matching": { text: "ABABABA", pattern: "ABA" },
-  "rabin-karp": { text: "ABABABA", pattern: "ABA" },
+  "string-matching": { text: "ABABDABABABC", pattern: "ABABC" },
+  "rabin-karp": { text: "ABABDABABABC", pattern: "ABABC" },
   "zero-one-knapsack": {
     capacity: 7,
     items: [
