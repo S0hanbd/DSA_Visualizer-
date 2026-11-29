@@ -81,6 +81,37 @@ export default function GraphVisualization({
     }
   }, []);
 
+  // Node coordinates are fixed pixels, so narrow canvases cut the graph off; shrink to fit, never enlarge.
+  const fitToView = () => {
+    const el = containerRef.current;
+    if (!el || !nodes.length) return;
+    const { width, height } = el.getBoundingClientRect();
+    if (!width || !height) return;
+    const pad = 50; // node radius plus the label under it
+    const xs = nodes.map((n) => n.x);
+    const ys = nodes.map((n) => n.y);
+    const minX = Math.min(...xs) - pad;
+    const minY = Math.min(...ys) - pad;
+    const w = Math.max(...xs) + pad - minX;
+    const h = Math.max(...ys) + pad - minY;
+    if (minX >= 0 && minY >= 0 && minX + w <= width && minY + h <= height) {
+      setScale(1);
+      setPan({ x: 0, y: 0 });
+      return;
+    }
+    const s = Math.min(1, width / w, height / h);
+    setScale(s);
+    setPan({
+      x: (width - w * s) / 2 - minX * s,
+      y: (height - h * s) / 2 - minY * s,
+    });
+  };
+
+  // Refit when the node set changes (new example or added node), not while a node is dragged.
+  const nodeIds = nodes.map((n) => n.id).join(",");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- depending on `nodes` would refit on every drag
+  useEffect(fitToView, [nodeIds]);
+
   const markers = step?.markers || {};
   const activeNode = markers.activeNode;
   const checkingNode = markers.checkingNode;
@@ -385,8 +416,7 @@ export default function GraphVisualization({
         <button
           onClick={(e) => {
             e.stopPropagation();
-            setScale(1);
-            setPan({ x: 0, y: 0 });
+            fitToView();
           }}
           className="px-3 h-8 flex items-center justify-center rounded-lg bg-white/90 dark:bg-slate-800/90 shadow-sm border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors text-xs font-bold"
         >
