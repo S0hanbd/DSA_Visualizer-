@@ -170,7 +170,8 @@
   flex: 1 1 132px;
   max-width: 200px;
 }
-.list-composer form > .primary-button {
+/* Every button in the row lines up with the input, not only the primary one. */
+.list-composer form > button {
   margin-top: 29px;
 }
 .list-composer-note {

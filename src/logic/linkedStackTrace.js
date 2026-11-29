@@ -55,7 +55,7 @@ export function buildStackTrace(model, operation, value, operationId) {
   // The shared list trace ends with list wording ("Insertion complete. The list..."); say it as a stack.
   const below = model.nodes[model.nodes[model.head]?.next]?.value;
   const closing = {
-    push: `Push complete. ${subject} is on top, and the stack holds ${model.size + 1} values.`,
+    push: `Push complete. ${subject} is on top, and the stack holds ${model.size + 1} ${model.size ? "values" : "value"}.`,
     pop: `Pop complete. ${subject} is removed. ${below === undefined ? "The stack is now empty." : `${below} is the new top.`}`,
     peek: `The top is ${subject}. Peek leaves the stack unchanged.`,
   }[operation];

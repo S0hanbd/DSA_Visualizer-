@@ -122,7 +122,7 @@ export default function LinkedStackWorkspace({ algorithm }) {
         </form>
         <div className="list-composer-note">
           <span>
-            {committed.size} / {LIMITS.list} nodes · top is HEAD
+            {committed.size} / {LIMITS.list} nodes · the head is the top
           </span>
           <span>
             Stack, top first: {values.length ? values.join(" → ") : "empty"}

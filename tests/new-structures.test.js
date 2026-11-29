@@ -316,3 +316,12 @@ test("linked stack ends each operation with stack wording", async () => {
   assert.match(last(createStackModel([7]), "pop"), /The stack is now empty/);
   assert.match(last(two, "peek"), /The top is 12/);
 });
+
+test("linked stack push wording is singular for one value", async () => {
+  const { buildStackTrace, createStackModel } =
+    await import("../src/logic/linkedStackTrace.js");
+  const text = buildStackTrace(createStackModel([]), "push", 7, 1).steps.at(
+    -1,
+  ).explanation;
+  assert.match(text, /the stack holds 1 value\./);
+});
