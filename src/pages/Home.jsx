@@ -134,7 +134,7 @@ export default function Home() {
           className="relative overflow-hidden rounded-3xl bg-white dark:bg-slate-900/60 p-8 border border-slate-200/80 dark:border-slate-800/80 lg:col-span-7 lg:row-span-2 min-h-[320px] flex flex-col justify-between shadow-lg"
         >
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 dark:bg-slate-800/80 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-slate-500 dark:text-slate-400">
+            <span className="inline-flex items-center gap-2 rounded-full bg-slate-100 dark:bg-slate-800/80 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-slate-600 dark:text-slate-400">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />{" "}
               Interactive DSA visualizer
             </span>
@@ -143,7 +143,7 @@ export default function Home() {
               <br />
               ALGORITHMS
               <br />
-              <span className="text-slate-400 dark:text-slate-600">
+              <span className="text-slate-500 dark:text-slate-600">
                 IN REAL TIME.
               </span>
             </h1>
@@ -175,6 +175,7 @@ export default function Home() {
           </div>
 
           <div
+            role="img"
             aria-label="Bubble sort preview"
             className="my-6 flex h-36 items-end justify-center gap-2.5 px-2"
           >
@@ -232,7 +233,7 @@ export default function Home() {
             </p>
           </div>
           <GraphOrb />
-          <span className="text-[10px] font-mono uppercase tracking-widest text-slate-800/80 font-bold">
+          <span className="text-[10px] font-mono uppercase tracking-widest text-slate-900 font-bold">
             /graphs
           </span>
         </motion.div>
@@ -246,7 +247,7 @@ export default function Home() {
             <h2 className="font-display text-xs font-bold uppercase tracking-[0.25em] text-slate-500 dark:text-slate-400">
               Explore Topics
             </h2>
-            <span className="text-[10px] font-mono text-slate-400 dark:text-slate-500">
+            <span className="text-[10px] font-mono text-slate-500 dark:text-slate-500">
               Select category to filter
             </span>
           </div>
