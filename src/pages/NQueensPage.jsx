@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import Sidebar from "../components/Sidebar.jsx";
 import CodeViewer from "../components/CodeViewer.jsx";
+import NarrationPanel from "../components/sim/NarrationPanel.jsx";
 import ExecutionSteps from "../components/ExecutionSteps.jsx";
 import NQueensVisualization from "../components/NQueensVisualization.jsx";
 import PlaybackBar from "../components/PlaybackBar.jsx";
@@ -35,12 +36,14 @@ export default function NQueensPage() {
   const [currentStep, setCurrentStep] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
   const [speed, setSpeed] = useState(480);
+  const [solutionIndex, setSolutionIndex] = useState(0);
 
   const handleSizeChange = (size) => {
     setBoardSize(size);
     setSteps(buildNQueensSteps(size));
     setCurrentStep(0);
     setIsPlaying(false);
+    setSolutionIndex(0);
   };
   const goNext = () => setCurrentStep((s) => Math.min(steps.length - 1, s + 1));
   const goPrev = () => setCurrentStep((s) => Math.max(0, s - 1));
@@ -64,10 +67,7 @@ export default function NQueensPage() {
       <Sidebar />
       <div className="min-w-0 flex-1 space-y-5">
         <section className="neo-panel p-6">
-          <p className="muted-label">{algorithm.category}</p>
-          <h1 className="mt-2 text-4xl font-black sm:text-5xl">
-            {algorithm.title}
-          </h1>
+          <h1 className="text-4xl font-black sm:text-5xl">{algorithm.title}</h1>
           <p className="mt-3 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-400">
             {algorithm.description}
           </p>
@@ -89,6 +89,10 @@ export default function NQueensPage() {
             setIsPlaying(false);
             goNext();
           }}
+          onEnd={() => {
+            setIsPlaying(false);
+            setCurrentStep(steps.length - 1);
+          }}
           onReset={() => {
             setIsPlaying(false);
             setCurrentStep(0);
@@ -104,14 +108,44 @@ export default function NQueensPage() {
           ))}
         </PlaybackBar>
 
-        <NQueensVisualization step={step} currentStep={currentStep} />
+        <NQueensVisualization step={step} />
+        <NarrationPanel narration={step.explanation} isPlaying={isPlaying} />
+        {currentStep === steps.length - 1 && (
+          <section className="neo-panel p-5" aria-label="Solutions">
+            <h2 className="text-2xl font-black">
+              {step.solutions.length} solutions found
+            </h2>
+            <p className="mt-1 text-sm">
+              Solution {solutionIndex + 1} of {step.solutions.length}
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                className="soft-button min-h-11 px-4"
+                disabled={solutionIndex === 0}
+                onClick={() => setSolutionIndex((i) => i - 1)}
+              >
+                Previous solution
+              </button>
+              <button
+                type="button"
+                className="soft-button min-h-11 px-4"
+                disabled={solutionIndex >= step.solutions.length - 1}
+                onClick={() => setSolutionIndex((i) => i + 1)}
+              >
+                Next solution
+              </button>
+            </div>
+            <div className="mt-3">
+              <NQueensVisualization
+                step={step}
+                solution={step.solutions[solutionIndex]}
+              />
+            </div>
+          </section>
+        )}
         <section className="grid gap-6 lg:grid-cols-2">
-          <CodeViewer
-            algorithm={algorithm}
-            step={step}
-            code={algorithm.code}
-            language={algorithm.language}
-          />
+          <CodeViewer algorithm={algorithm} step={step} />
           <ExecutionSteps
             steps={steps}
             currentStep={currentStep}

@@ -22,6 +22,8 @@ test("shouldHandleKey ignores form fields and modifiers", () => {
   });
   assert.equal(shouldHandleKey(k(" ")), true);
   assert.equal(shouldHandleKey(k("Home")), true);
+  assert.equal(shouldHandleKey(k("End")), true);
+  assert.equal(shouldHandleKey(k("End", "INPUT")), false);
   assert.equal(shouldHandleKey(k("a")), false);
   for (const tag of ["INPUT", "TEXTAREA", "SELECT"])
     assert.equal(shouldHandleKey(k("ArrowLeft", tag)), false);

@@ -11,7 +11,7 @@ export function speedToMultiplier(delay, baseDelay = 600) {
   );
 }
 
-const KEYS = new Set([" ", "ArrowLeft", "ArrowRight", "Home"]);
+const KEYS = new Set([" ", "ArrowLeft", "ArrowRight", "Home", "End"]);
 
 export function shouldHandleKey(event) {
   if (!KEYS.has(event.key)) return false;

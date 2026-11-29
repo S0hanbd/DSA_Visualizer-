@@ -6,6 +6,7 @@ import {
   Shuffle,
   SkipBack,
   SkipForward,
+  StepForward,
 } from "lucide-react";
 import {
   MULTIPLIERS,
@@ -25,6 +26,7 @@ export default function StepController({
   onPause,
   onNext,
   onReset,
+  onEnd,
   onRandom,
   randomLabel = "Random Array",
   disabled = false,
@@ -52,6 +54,7 @@ export default function StepController({
     onPause,
     onNext,
     onReset,
+    onEnd,
     onReplay,
   };
 
@@ -68,6 +71,8 @@ export default function StepController({
         if (!c.atStart) c.onPrevious();
       } else if (event.key === "ArrowRight") {
         if (!c.atEnd) c.onNext();
+      } else if (event.key === "End") {
+        if (!c.atEnd) c.onEnd?.();
       } else c.onReset();
     }
     document.addEventListener("keydown", onKey);
@@ -113,6 +118,18 @@ export default function StepController({
           <SkipForward size={17} aria-hidden="true" />
           Next
         </button>
+        {onEnd && (
+          <button
+            type="button"
+            className={buttonClass}
+            onClick={onEnd}
+            disabled={disabled || atEnd}
+            aria-label="Last step"
+          >
+            <StepForward size={17} aria-hidden="true" />
+            Last
+          </button>
+        )}
         <button
           type="button"
           className={buttonClass}

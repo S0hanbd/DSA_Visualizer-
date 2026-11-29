@@ -79,6 +79,7 @@ Playback bar with Previous, Play or Pause (or Replay), Next, Reset, an optional 
 | `onPause`     | function                                | none                                   | Pause button and Space while playing                                                                                                                                         |
 | `onNext`      | function                                | none                                   | Next button and Right arrow                                                                                                                                                  |
 | `onReset`     | function                                | none                                   | Reset button and Home                                                                                                                                                        |
+| `onEnd`       | function                                | `undefined`                            | If set, shows the "Last step" button and enables the End key (ignored at the last step)                                                                                      |
 | `onRandom`    | function                                | `undefined`                            | If set, shows the random button                                                                                                                                              |
 | `randomLabel` | string                                  | `"Random Array"`                       | Label of the random button                                                                                                                                                   |
 | `disabled`    | boolean                                 | `false`                                | Disables every button and ignores the keyboard                                                                                                                               |
@@ -97,8 +98,7 @@ Keyboard shortcuts. They work when focus is not in an input, textarea, select or
 | ←     | Previous step, unless at the start                                                                                             |
 | →     | Next step, unless at the end                                                                                                   |
 | Home  | Reset                                                                                                                          |
-
-The code has no End key handler.
+| End   | Jump to the last step, only when `onEnd` is given                                                                              |
 
 ## NarrationPanel
 
@@ -160,7 +160,14 @@ Chip text: "rejected" when the item is crossed, "N% taken" for a fraction betwee
 
 ## BoardView
 
-Listed in `docs/ux-report.md` §3 as the N-Queens board. It is not in `src/components/sim/` yet, so it has no props here.
+A square N by N board with row and column numbers on the edges. It uses `role="grid"` and labels each cell like "Row 1, column 2, queen".
+
+| name      | type                           | default | description                                        |
+| --------- | ------------------------------ | ------- | -------------------------------------------------- |
+| `size`    | number                         | none    | Squares per side                                   |
+| `cells`   | `(r, c) => { piece?, label? }` | none    | Content of each square. `piece: "queen"` draws ♛   |
+| `marks`   | object                         | none    | Mark name to list of `"r,c"` keys, as in StepModel |
+| `caption` | string                         | none    | Accessible name of the grid                        |
 
 ## Legend
 

@@ -1,12 +1,24 @@
 export function buildNQueensSteps(N) {
-  if (![4, 5, 6].includes(N)) throw new Error('Choose board size 4, 5 or 6.');
+  if (![4, 5, 6].includes(N)) throw new Error("Choose board size 4, 5 or 6.");
   const steps = [];
   // board[row] = col means there is a queen at (row, col)
   const board = Array(N).fill(-1);
   const solutions = [];
 
+  const EVENTS = {
+    Start: "start",
+    "Row Check": "row",
+    Checking: "compare",
+    Conflict: "conflict",
+    Safe: "safe",
+    Placing: "assign",
+    Solved: "solution",
+    Backtracking: "backtrack",
+    Done: "complete",
+  };
   const addStep = (status, explanation, line, markers) => {
     steps.push({
+      event: EVENTS[status],
       board: [...board],
       solutions: [...solutions], // snapshot of all found solutions so far
       status,
@@ -17,7 +29,7 @@ export function buildNQueensSteps(N) {
   };
 
   const isSafe = (row, col) => {
-    addStep("Checking", `Checking if row ${row}, column ${col} is safe.`, 2, {
+    addStep("Checking", `Row ${row + 1}, column ${col + 1}: is it safe?`, 2, {
       checking: [row, col],
     });
 
@@ -27,7 +39,7 @@ export function buildNQueensSteps(N) {
       if (c === col) {
         addStep(
           "Conflict",
-          `Queen at row ${r}, column ${c} attacks the same column.`,
+          `Row ${row + 1}, column ${col + 1}: the queen in row ${r + 1} is in the same column.`,
           3,
           { checking: [row, col], attacking: [r, c, row, col] },
         );
@@ -36,7 +48,7 @@ export function buildNQueensSteps(N) {
       if (c === col - (row - r)) {
         addStep(
           "Conflict",
-          `Queen at row ${r}, column ${c} attacks the left diagonal.`,
+          `Row ${row + 1}, column ${col + 1}: the queen in row ${r + 1} attacks along the diagonal.`,
           5,
           { checking: [row, col], attacking: [r, c, row, col] },
         );
@@ -45,7 +57,7 @@ export function buildNQueensSteps(N) {
       if (c === col + (row - r)) {
         addStep(
           "Conflict",
-          `Queen at row ${r}, column ${c} attacks the right diagonal.`,
+          `Row ${row + 1}, column ${col + 1}: the queen in row ${r + 1} attacks along the diagonal.`,
           7,
           { checking: [row, col], attacking: [r, c, row, col] },
         );
@@ -53,7 +65,7 @@ export function buildNQueensSteps(N) {
       }
     }
 
-    addStep("Safe", `Row ${row}, column ${col} is safe from attack.`, 9, {
+    addStep("Safe", `Row ${row + 1}, column ${col + 1} is safe.`, 9, {
       checking: [row, col],
     });
     return true;
@@ -64,28 +76,33 @@ export function buildNQueensSteps(N) {
       solutions.push([...board]);
       addStep(
         "Solved",
-        `Solution found! Total solutions so far: ${solutions.length}`,
+        `Solution ${solutions.length} found. All ${N} queens are placed.`,
         12,
         {},
       );
       return;
     }
 
-    addStep("Row Check", `Trying to place a queen in row ${row}.`, 16, {});
+    addStep("Row Check", `Row ${row + 1}: look for a safe column.`, 16, {});
 
     for (let col = 0; col < N; col++) {
       if (isSafe(row, col)) {
         board[row] = col;
-        addStep("Placing", `Placing queen at row ${row}, column ${col}.`, 18, {
-          placed: [row, col],
-        });
+        addStep(
+          "Placing",
+          `Place a queen at row ${row + 1}, column ${col + 1}.`,
+          18,
+          {
+            placed: [row, col],
+          },
+        );
 
         solveNQueensUtil(row + 1);
 
         board[row] = -1;
         addStep(
           "Backtracking",
-          `Backtracking: removing queen at row ${row}, column ${col} to find other solutions.`,
+          `Remove the queen at row ${row + 1}, column ${col + 1} and try its next column.`,
           20,
           { backtracking: [row, col] },
         );
@@ -95,19 +112,24 @@ export function buildNQueensSteps(N) {
     if (row > 0) {
       addStep(
         "Backtracking",
-        `Explored all columns in row ${row}. Backtracking to previous row.`,
+        `Row ${row + 1}: every column is attacked. Go back to row ${row}.`,
         22,
         {},
       );
     }
   };
 
-  addStep("Start", `Initializing N-Queens solver for ${N}x${N} board.`, 11, {});
+  addStep(
+    "Start",
+    `Place ${N} queens on a ${N} by ${N} board so none attack each other.`,
+    11,
+    {},
+  );
   solveNQueensUtil(0);
 
   addStep(
     "Done",
-    `Search complete. Found ${solutions.length} solutions for ${N}x${N} board.`,
+    `Done. ${solutions.length} solutions on the ${N} by ${N} board.`,
     24,
     {},
   );
