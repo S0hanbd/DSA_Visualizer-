@@ -1,0 +1,146 @@
+/* Extras for the hashing page; boxes and layout come from array-learning.css. */
+.hash-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.array-learning .hash-methods [aria-current="page"] {
+  background: var(--sim-ink);
+  color: var(--sim-paper);
+}
+.hash-idea {
+  margin: 8px 0 16px;
+  color: var(--learning-muted);
+}
+.hash-keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hash-keys li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 56px;
+  padding: 4px 8px;
+  border: 1px solid var(--learning-line);
+  border-radius: 8px;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.hash-keys small {
+  font-size: 11px;
+  color: var(--learning-muted);
+}
+.hash-keys [data-state="now"] {
+  border: 2px solid var(--sim-looking);
+  background: var(--sim-looking-tint);
+}
+.hash-keys [data-state="now"] small {
+  color: var(--learning-text);
+}
+.hash-keys :is([data-state="stored"], [data-state="done"]) {
+  border-color: var(--sim-done);
+}
+.hash-keys [data-state="not stored"] {
+  border: 2px dashed var(--sim-changing);
+}
+.hash-calc {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  /* Room for three lines, so the table does not jump between steps. */
+  min-height: 104px;
+  margin-top: 12px;
+  text-align: center;
+  color: var(--learning-muted);
+}
+.hash-calc code {
+  font: 600 17px var(--sim-font-code);
+  color: var(--learning-text);
+}
+.array-items.hash-table {
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  min-width: 0;
+  gap: 8px;
+}
+.array-items.hash-table .array-item {
+  flex: 0 0 56px;
+}
+.array-items.hash-table.cell-items {
+  min-height: 120px;
+}
+.hash-chains {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0;
+}
+.hash-chains li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 4px 8px;
+  border: 1.5px solid transparent;
+  border-radius: 8px;
+}
+.hash-chains [data-active] {
+  border-color: var(--sim-looking);
+  background: var(--sim-looking-tint);
+}
+.chain-index {
+  width: 24px;
+  font-size: 12px;
+  color: var(--learning-muted);
+}
+.chain-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.chain-link b {
+  min-width: 52px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--sim-ink-muted);
+  border-radius: 8px;
+  background: var(--sim-paper);
+  text-align: center;
+  font: 600 16px var(--sim-font-code);
+}
+.chain-empty {
+  font-size: 13px;
+  color: var(--learning-muted);
+}
+.hash-function {
+  text-align: center;
+  padding-bottom: 8px;
+}
+.hash-function p {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--learning-muted);
+}
+.hash-function .hash-address strong {
+  margin-left: 8px;
+  padding: 6px 14px;
+  border: 2px solid var(--sim-done);
+  border-radius: 8px;
+  background: var(--sim-done-tint);
+  font: 700 20px var(--sim-font-code);
+  color: var(--learning-text);
+}
+/* Phones: rows of five keep the box numbers reading left to right. */
+@media (max-width: 767px) {
+  .array-items.hash-table.cell-items {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 56px));
+    justify-content: center;
+  }
+  .array-items.hash-table.cell-items .array-item {
+    width: auto;
+  }
+}

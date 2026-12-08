@@ -17,6 +17,15 @@ const profile = (
     operation,
   });
 
+const hashTable = profile(
+  "O(n)",
+  "O(m + n)",
+  "Usually O(1): a good hash function spreads keys out, so only one or two boxes are touched. In the worst case many keys collide and all n must be passed.",
+  "The table needs m boxes. Chaining adds one list entry for each of the n keys; probing methods store them inside the table.",
+  "n = number of keys; m = number of boxes.",
+  "Hash table operations",
+);
+
 export const complexityBySlug = Object.freeze({
   "bubble-sort": profile(
     "O(n²)",
@@ -369,6 +378,26 @@ export const complexityBySlug = Object.freeze({
     "Adjacency lists occupy O(V + E); g-costs, parents and open/closed flags use O(V). A consistent heuristic means a node is expanded once.",
     "V = vertices; E = edges; weights must be nonnegative. The heuristic never overestimates.",
     "Linear-scan A* with Euclidean heuristic",
+  ),
+  "hashing-linear-probing": hashTable,
+  "hashing-quadratic-probing": hashTable,
+  "hashing-double-hashing": hashTable,
+  "hashing-chaining": hashTable,
+  "hash-functions": profile(
+    "O(1)",
+    "O(1)",
+    "Each formula does a fixed amount of arithmetic on one key, however many keys are already stored.",
+    "Only a few temporary numbers are needed.",
+    "Keys are four-digit numbers.",
+    "Division, midsquare and folding",
+  ),
+  huffman: profile(
+    "O(n log n)",
+    "O(n)",
+    "There are n - 1 joins. With a min-heap, each join removes two trees and adds one back in O(log n).",
+    "The tree has n leaves and n - 1 joined nodes, and the heap holds at most n of them.",
+    "n = number of different characters.",
+    "Min-heap Huffman construction",
   ),
   trie: profile(
     "O(L)",

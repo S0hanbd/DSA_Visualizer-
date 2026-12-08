@@ -1,5 +1,6 @@
 import { complexityBySlug } from "./complexities.js";
 import { capabilities } from "./capabilities.js";
+import { hashMethods } from "../logic/hashingSimulation.js";
 import { sourceOverrides } from "./educationalCode.js";
 export const categories = [
   {
@@ -20,7 +21,15 @@ export const categories = [
   {
     name: "Searching",
     path: "/searching",
-    algorithms: ["linear-search", "binary-search"],
+    algorithms: [
+      "linear-search",
+      "binary-search",
+      "hashing-linear-probing",
+      "hashing-quadratic-probing",
+      "hashing-double-hashing",
+      "hashing-chaining",
+      "hash-functions",
+    ],
   },
   {
     name: "Linked List",
@@ -76,7 +85,7 @@ export const categories = [
   {
     name: "Greedy",
     path: "/greedy",
-    algorithms: ["fractional-knapsack", "job-scheduling"],
+    algorithms: ["fractional-knapsack", "job-scheduling", "huffman"],
   },
   {
     name: "Dynamic Programming",
@@ -823,6 +832,16 @@ export const algorithms = [
       "Finds a shortest path by expanding the open node with the lowest f = g + h, guided by a straight-line heuristic.",
     type: "concept",
     language: "cpp",
+  }),
+  ...Object.values(hashMethods).map(({ slug, title, idea }) =>
+    makeAlgorithm({ slug, title, category: "Searching", description: idea }),
+  ),
+  makeAlgorithm({
+    slug: "huffman",
+    title: "Huffman Coding",
+    category: "Greedy",
+    description:
+      "Builds a binary tree by repeatedly joining the two smallest weights, giving common characters shorter codes.",
   }),
   makeAlgorithm({
     slug: "trie",

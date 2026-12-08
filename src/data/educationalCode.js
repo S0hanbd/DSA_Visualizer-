@@ -1,3 +1,5 @@
+import { hashMethods } from "../logic/hashingSimulation.js";
+import { huffmanCode } from "../logic/huffmanSimulation.js";
 // Complete C++ functions/classes. Named @anchors are consumed by the viewer and tests.
 import { graphSources } from "./graphSource.js";
 const header = "#include <bits/stdc++.h>\nusing namespace std;\n\n";
@@ -654,6 +656,10 @@ void quickSort(int arr[], int low, int high) {
   "edit-distance": editSource,
   lis: lisSource,
   kmp: kmpSource,
+  ...Object.fromEntries(
+    Object.values(hashMethods).map(({ slug, code }) => [slug, code]),
+  ),
+  huffman: huffmanCode,
   trie: trieSource,
   "red-black-tree": redBlackSource,
   "stack-linked-list": linkedStackSource,

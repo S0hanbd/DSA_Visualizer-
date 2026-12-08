@@ -20,12 +20,15 @@ import TopicDirectory from "../components/TopicDirectory.jsx";
 import SearchBar from "../components/SearchBar.jsx";
 import { algorithmMap, algorithms, categories } from "../data/algorithms.js";
 
-// One featured card per topic, so every topic is on the first screen; the linked-list stack sits beside the array stack.
+// One featured card per topic, so every topic is on the first screen; both stacks, every hashing method and Huffman are shown.
 const featured = categories
   .flatMap((category) =>
     category.name === "Stack"
       ? category.algorithms
-      : category.algorithms.slice(0, 1),
+      : category.algorithms.filter(
+          (slug, index) =>
+            index === 0 || slug.startsWith("hash") || slug === "huffman",
+        ),
   )
   .map((slug) => algorithmMap[slug])
   .filter((algorithm) => algorithm && !algorithm.comingSoon);

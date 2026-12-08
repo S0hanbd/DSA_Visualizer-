@@ -22,6 +22,8 @@ const GraphColoringPage = lazy(() => import("./pages/GraphColoringPage.jsx"));
 const AdvancedPage = lazy(() => import("./pages/AdvancedPage.jsx"));
 const GuidePage = lazy(() => import("./pages/GuidePage.jsx"));
 const DesignPage = lazy(() => import("./pages/DesignPage.jsx"));
+const HashingPage = lazy(() => import("./pages/HashingPage.jsx"));
+const HuffmanPage = lazy(() => import("./pages/HuffmanPage.jsx"));
 import { ThemeProvider } from "./hooks/useTheme.jsx";
 
 function CatalogRoute() {
@@ -31,6 +33,8 @@ function CatalogRoute() {
     array: AlgorithmPage,
     structure: StructurePage,
     graph: GraphPage,
+    hashing: HashingPage,
+    huffman: HuffmanPage,
     queens: NQueensPage,
     coloring: GraphColoringPage,
     advanced: AdvancedPage,

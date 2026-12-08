@@ -40,6 +40,14 @@ const groups = {
     "topological-sort",
     "astar",
   ],
+  hashing: [
+    "hashing-linear-probing",
+    "hashing-quadratic-probing",
+    "hashing-double-hashing",
+    "hashing-chaining",
+    "hash-functions",
+  ],
+  huffman: ["huffman"],
   queens: ["n-queens"],
   coloring: ["graph-coloring"],
   advanced: [
