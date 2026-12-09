@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useReducedMotion } from "framer-motion";
-import { ArrowLeft, Code2, History } from "lucide-react";
+import { ArrowLeft, Code2, Download, History } from "lucide-react";
 import CodeViewer from "../components/CodeViewer.jsx";
 import ComplexitySummary from "../components/ComplexitySummary.jsx";
 import ExecutionSteps from "../components/ExecutionSteps.jsx";
@@ -18,6 +18,11 @@ import {
   parseWeights,
   symbolName,
 } from "../logic/huffmanSimulation.js";
+import {
+  exportHuffman,
+  themeColors,
+  videoType,
+} from "../logic/huffmanExport.js";
 import "../styles/array-learning.css";
 import "../styles/huffman.css";
 
@@ -355,6 +360,7 @@ function HuffmanRun({ source }) {
             <History size={17} aria-hidden="true" />
             History
           </button>
+          <ExportDialog trace={trace} current={current} />
         </div>
         {showHistory && (
           <div className="learning-history">
@@ -366,6 +372,109 @@ function HuffmanRun({ source }) {
           </div>
         )}
       </section>
+    </>
+  );
+}
+
+const FORMATS = [
+  ["png", "PNG image", "The step on screen now"],
+  ["webm", "WebM video", "The whole run"],
+  ["mp4", "MP4 video", "The whole run"],
+];
+
+/** Download button and its dialog: pick a format, get a 1080p file. */
+function ExportDialog({ trace, current }) {
+  const dialog = useRef(null);
+  const [format, setFormat] = useState(() =>
+    videoType("webm") ? "webm" : videoType("mp4") ? "mp4" : "png",
+  );
+  const [progress, setProgress] = useState(null);
+  const [error, setError] = useState("");
+  const busy = progress !== null;
+
+  const save = async (event) => {
+    event.preventDefault();
+    setError("");
+    setProgress(0);
+    try {
+      const blob = await exportHuffman(trace, {
+        format,
+        index: current,
+        colors: themeColors(dialog.current),
+        onProgress: setProgress,
+      });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `huffman-coding-1080p.${format}`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+      dialog.current.close();
+    } catch (problem) {
+      setError(problem.message);
+    } finally {
+      setProgress(null);
+    }
+  };
+
+  return (
+    <>
+      <button
+        className="soft-button"
+        onClick={() => dialog.current.showModal()}
+      >
+        <Download size={17} aria-hidden="true" />
+        Download
+      </button>
+      <dialog
+        ref={dialog}
+        className="huff-export"
+        aria-labelledby="huff-export-title"
+        onCancel={(event) => busy && event.preventDefault()}
+      >
+        <form onSubmit={save}>
+          <h2 id="huff-export-title">Download this run</h2>
+          <fieldset disabled={busy}>
+            <legend>Format, 1920 × 1080</legend>
+            {FORMATS.map(([id, name, what]) => {
+              const missing = id !== "png" && !videoType(id);
+              return (
+                <label key={id}>
+                  <input
+                    type="radio"
+                    name="huff-format"
+                    value={id}
+                    checked={format === id}
+                    disabled={missing}
+                    onChange={() => setFormat(id)}
+                  />
+                  {name}
+                  <small>{missing ? "Not supported in this browser" : what}</small>
+                </label>
+              );
+            })}
+          </fieldset>
+          {busy && (
+            <p>
+              Recording, keep this tab open.
+              <progress value={progress} aria-label="Recording progress" />
+            </p>
+          )}
+          {error && <p role="alert">{error}</p>}
+          <div className="editor-actions">
+            <button
+              type="button"
+              className="soft-button"
+              disabled={busy}
+              onClick={() => dialog.current.close()}
+            >
+              Cancel
+            </button>
+            <button type="submit" className="primary-button" disabled={busy}>
+              Download
+            </button>
+          </div>
+        </form>
+      </dialog>
     </>
   );
 }
