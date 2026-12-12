@@ -6,7 +6,7 @@ const validateInsert = (root, values) =>
     maxCount: Math.max(0, LIMITS.tree - countNodes(root)),
   });
 // Stable IDs belong to nodes, never to their current position.
-const uuidv4 = () =>
+export const uuidv4 = () =>
   Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
 
 // ─── LAYOUT HELPER ───────────────────────────────────────────────────────────

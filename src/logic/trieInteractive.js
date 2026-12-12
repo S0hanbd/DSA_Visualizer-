@@ -10,7 +10,7 @@ export const createTrie = () => ({
 const clone = (model) => structuredClone(model);
 const sortedKeys = (node) => Object.keys(node.children).sort();
 
-export function normalizeWord(input, { allowEmpty = false } = {}) {
+function normalizeWord(input, { allowEmpty = false } = {}) {
   const word = String(input ?? "")
     .trim()
     .toLowerCase();
@@ -29,7 +29,7 @@ export const trieNodeCount = (model) => {
 };
 
 /** Every stored word at or below `node`, alphabetical. */
-export function collectWords(node, prefix = "") {
+function collectWords(node, prefix = "") {
   const words = node.end ? [prefix] : [];
   for (const key of sortedKeys(node))
     words.push(...collectWords(node.children[key], prefix + key));

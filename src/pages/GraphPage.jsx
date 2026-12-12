@@ -30,6 +30,7 @@ import {
   EXAMPLE_DAG,
   EXAMPLE_CYCLIC_GRAPH,
   EXAMPLE_ASTAR_GRAPH,
+  nodePosition,
 } from "../logic/graphInteractive.js";
 
 // Only the states each algorithm actually draws.
@@ -219,16 +220,7 @@ export default function GraphPage({ overrideSlug }) {
     }
     if (!newId) newId = `N${nodes.length + 1}`;
 
-    const x =
-      typeof xOverride === "number"
-        ? xOverride
-        : Math.floor(Math.random() * 600) + 100;
-    const y =
-      typeof yOverride === "number"
-        ? yOverride
-        : Math.floor(Math.random() * 400) + 100;
-
-    setNodes([...nodes, { id: newId, x, y }]);
+    setNodes([...nodes, { id: newId, ...nodePosition(xOverride, yOverride) }]);
   };
 
   const handleCanvasClick = (pos) => {

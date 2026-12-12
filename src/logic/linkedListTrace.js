@@ -59,7 +59,7 @@ export function createListModel(values, variant = "singly", nextIdentity = 1) {
 
 export const listValues = (model) =>
   listOrder(model).map((id) => model.nodes[id].value);
-export const listLayout = (model) =>
+const listLayout = (model) =>
   Object.fromEntries(
     listOrder(model).map((id, slot) => [id, { slot, lane: 0 }]),
   );

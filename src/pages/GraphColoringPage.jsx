@@ -10,6 +10,7 @@ import ExecutionSteps from "../components/ExecutionSteps.jsx";
 import PlaybackBar from "../components/PlaybackBar.jsx";
 import { algorithmMap } from "../data/algorithms.js";
 import { COLORING_LIMITS } from "../logic/graphColoringSimulation.js";
+import { nodePosition } from "../logic/graphInteractive.js";
 import { validateGraph, topologyKey } from "../logic/validation.js";
 import useColoringRun from "../hooks/useColoringRun.js";
 
@@ -173,16 +174,7 @@ export default function GraphColoringPage() {
     }
     if (!newId) newId = `N${nodes.length + 1}`;
 
-    const x =
-      typeof xOverride === "number"
-        ? xOverride
-        : Math.floor(Math.random() * 600) + 100;
-    const y =
-      typeof yOverride === "number"
-        ? yOverride
-        : Math.floor(Math.random() * 400) + 100;
-
-    setNodes([...nodes, { id: newId, x, y }]);
+    setNodes([...nodes, { id: newId, ...nodePosition(xOverride, yOverride) }]);
   };
 
   const handleCanvasClick = (pos) => {

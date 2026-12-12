@@ -58,8 +58,8 @@ export const huffmanExamples = {
   },
 };
 
-export const MAX_SYMBOLS = 10;
-export const MAX_TEXT = 24;
+const MAX_SYMBOLS = 10;
+const MAX_TEXT = 24;
 
 export const symbolName = (symbol) => (symbol === " " ? "space" : symbol);
 
@@ -310,7 +310,7 @@ export function buildHuffman({ text, weights, plan = [] }) {
   };
 }
 
-export const SLOT = 56;
+const SLOT = 56;
 const GAP = 18;
 const LEVEL = 76;
 const PAD = 32;

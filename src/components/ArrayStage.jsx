@@ -71,7 +71,7 @@ function DigitValue({ value, exp, width }) {
   );
 }
 
-export function ValueLane({
+function ValueLane({
   label,
   values,
   offset = 0,

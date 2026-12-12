@@ -1,4 +1,12 @@
 import { validateGraph, errorSteps } from "./validation.js";
+// A new node's canvas spot: the click's position, or a random one.
+export function nodePosition(x, y) {
+  return {
+    x: typeof x === "number" ? x : Math.floor(Math.random() * 600) + 100,
+    y: typeof y === "number" ? y : Math.floor(Math.random() * 400) + 100,
+  };
+}
+
 export const EXAMPLE_GRAPH = {
   nodes: [
     { id: "A", x: 200, y: 300 },

@@ -1,6 +1,6 @@
 import { algorithms } from "../data/algorithms.js";
 
-export const SITE_NAME = "DSA Visualizer";
+const SITE_NAME = "DSA Visualizer";
 export const HOME_TITLE = "DSA Visualizer | Learn Data Structures & Algorithms";
 export const HOME_DESCRIPTION =
   "Learn data structures and algorithms with interactive visualizations. Explore sorting, searching, linked lists, trees, and graphs step by step with C++ code.";
@@ -102,7 +102,7 @@ export function homeStructuredData(siteUrl) {
   };
 }
 
-export const escapeHtml = (value) =>
+const escapeHtml = (value) =>
   String(value).replace(
     /[&<>"']/g,
     (character) =>

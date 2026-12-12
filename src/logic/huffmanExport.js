@@ -1,6 +1,6 @@
 import { canvasSize, layoutForest, symbolName } from "./huffmanSimulation.js";
 
-export const FRAME = { width: 1920, height: 1080 };
+const FRAME = { width: 1920, height: 1080 };
 // A step holds as long as the page's default speed; nodes glide for the first part.
 export const STEP_MS = 1100;
 const MOVE_MS = 600;
@@ -51,7 +51,7 @@ function wrap(ctx, words, max) {
 }
 
 /** Draws one frame the way HuffmanTree draws the page, t of the way from the previous step. */
-export function drawFrame(ctx, { steps, nodes, items, root }, index, t, c) {
+function drawFrame(ctx, { steps, nodes, items, root }, index, t, c) {
   const step = steps[index];
   const { width, height } = canvasSize(nodes, root, items.length);
   const now = layoutForest(nodes, step.forest, width);

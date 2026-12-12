@@ -6,8 +6,8 @@ import {
 } from "../logic/playback.js";
 import { initialListStep } from "../logic/linkedListTrace.js";
 
-export const LIST_STEP_MS = 1600;
-export const LIST_MOTION_MS = 400;
+const LIST_STEP_MS = 1600;
+const LIST_MOTION_MS = 400;
 
 /** One clock drives both diagram travel and reading time, so Pause freezes both. */
 export default function useLinkedListPlayback(initialModel) {

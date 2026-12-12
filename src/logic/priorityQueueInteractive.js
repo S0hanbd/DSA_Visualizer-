@@ -1,8 +1,5 @@
 import { validateNumbers } from "./validation.js";
-import { calculateTreeLayout } from "./treeInteractive.js";
-
-const uuidv4 = () =>
-  Math.random().toString(36).substring(2, 9) + Date.now().toString(36);
+import { calculateTreeLayout, uuidv4 } from "./treeInteractive.js";
 
 export function calculatePQLayout(arr) {
   if (!arr || arr.length === 0) return null;
@@ -19,17 +16,6 @@ export function calculatePQLayout(arr) {
   }
 
   return calculateTreeLayout(nodes[0]);
-}
-
-export function buildPQInitialStep() {
-  return [
-    {
-      tree: null,
-      array: [],
-      explanation: "Priority Queue Initialized.",
-      markers: {},
-    },
-  ];
 }
 
 export function buildPQInsertSteps(queueState, values, isMax = true) {
